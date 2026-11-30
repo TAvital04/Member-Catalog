@@ -63,10 +63,8 @@ export default function StudentLowerInfo({
       )
     : undefined;
 
-  const mainProjectUrl = matchedMainProject
-    ? `/projects?project=${matchedMainProject.slug}`
-    : student.mainProjectName
-    ? `/projects?search=${encodeURIComponent(student.mainProjectName)}`
+  const mainProjectUrl = student.mainProjectName
+    ? `/?search=${encodeURIComponent(student.mainProjectName)}`
     : null;
 
   const resumeUrl =

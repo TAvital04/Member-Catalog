@@ -81,12 +81,8 @@ export default function PortfolioModal({
       onSelectEvent(evt);
       return;
     }
-    const matched = findMatchingIeeeEvent(evt);
-    const targetUrl = matched
-      ? `/events?event=${matched.slug}`
-      : `/events?q=${encodeURIComponent(evt.title)}`;
     onClose();
-    router.push(targetUrl);
+    router.push(`/?search=${encodeURIComponent(evt.title)}`);
   };
 
   useEffect(() => {

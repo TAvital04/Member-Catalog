@@ -8,7 +8,6 @@ import SkillsFilter, { SkillModeSelector } from "./filters/SkillsFilter";
 import GradDatesFilter from "./filters/GradDatesFilter";
 import EventsFilter from "./filters/EventsFilter";
 import ProjectsFilter from "./filters/ProjectsFilter";
-import SponsorLockPanel from "./filters/SponsorLockPanel";
 import { isSkillMatch } from "@/lib/skillMatching";
 import { UserRole } from "@/hooks/useRoleManager";
 
@@ -137,11 +136,6 @@ export default function FilterSidebar({
     }
     setActiveDropdown(null);
   };
-
-  // If Standard user, render locked placeholders
-  if (role === "standard") {
-    return <SponsorLockPanel layout={layout} />;
-  }
 
   return (
     <>

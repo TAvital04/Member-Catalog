@@ -1,204 +1,99 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { UserRole } from "@/app/page";
-import { useRoleManager } from "@/hooks/useRoleManager";
-import {
-  FolderGit2,
-  Users,
-  Calendar,
-  Shield,
-  Award,
-  GraduationCap,
-  Sun,
-  Moon,
-  Building2,
-  LogIn,
-  LogOut,
-} from "lucide-react";
+import { BookOpen, Bookmark, Sun, Moon } from "lucide-react";
 
-interface DirectoryNavbarProps {
-  role?: UserRole;
+export interface DirectoryNavbarProps {
   theme?: "light" | "dark";
-  roleDropdownOpen?: boolean;
-  setRoleDropdownOpen?: (open: boolean) => void;
   toggleTheme?: () => void;
-  handleRoleChange?: (role: UserRole) => void;
+  onOpenResumeBook?: () => void;
+  shortlistCount?: number;
+  onToggleShortlist?: () => void;
+  isShortlistActive?: boolean;
 }
 
 export default function DirectoryNavbar({
-  role: propRole,
-  theme = "dark",
+  theme = "light",
   toggleTheme,
-  handleRoleChange,
+  onOpenResumeBook,
+  shortlistCount = 0,
+  onToggleShortlist,
+  isShortlistActive = false,
 }: DirectoryNavbarProps) {
-  const pathname = usePathname();
-  const { role: hookRole, session, logout } = useRoleManager();
-  const role = propRole ?? hookRole;
-
-  const isSponsor = role === "sponsor";
-  const isRsoLeadership = role === "admin";
-  const isStudent = role === "student";
-  const isAuthenticated = isSponsor || isRsoLeadership || isStudent;
-
-  const handleSignOut = () => {
-    logout();
-    handleRoleChange?.("standard");
-  };
-
-  const navLinks = [
-    {
-      href: "/",
-      label: "Candidates",
-      icon: Users,
-    },
-    {
-      href: "/projects",
-      label: "Projects",
-      icon: FolderGit2,
-    },
-    {
-      href: "/events",
-      label: "Events",
-      icon: Calendar,
-    },
-    {
-      href: "/sponsors",
-      label: "Sponsors",
-      icon: Building2,
-    },
-  ];
-
-  const authControls = isAuthenticated ? (
-    <div
-      className="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/90 text-xs font-semibold shrink-0 select-none shadow-2xs"
-      role="group"
-      aria-label="Account Session"
-    >
-      <Link
-        href="/login"
-        className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white text-black border border-neutral-300 font-bold cursor-pointer"
-      >
-        {isRsoLeadership ? (
-          <Shield size={13} className="text-black" />
-        ) : isSponsor ? (
-          <Award size={13} className="text-black" />
-        ) : isStudent ? (
-          <GraduationCap size={13} className="text-black" />
-        ) : (
-          <Users size={13} className="text-black" />
-        )}
-        <span>
-          {isRsoLeadership
-            ? "RSO Leadership"
-            : isSponsor
-            ? "Sponsor"
-            : "Student"}
-        </span>
-      </Link>
-
-      <button
-        type="button"
-        onClick={handleSignOut}
-        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-neutral-600 cursor-pointer"
-        aria-label="Sign out"
-      >
-        <LogOut size={13} />
-        <span className="hidden sm:inline">Sign Out</span>
-      </button>
-    </div>
-  ) : (
-    <Link
-      href="/login"
-      className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer shrink-0 border bg-black text-white border-black"
-    >
-      <LogIn size={13} className="text-white" />
-      <span>Sign In</span>
-    </Link>
-  );
-
-  const themeToggle = toggleTheme ? (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      className="flex items-center justify-center p-2 rounded-lg bg-white border border-neutral-300 text-black cursor-pointer shrink-0"
-      aria-label="Toggle color theme"
-    >
-      {theme === "dark" ? (
-        <Sun size={14} className="text-black" />
-      ) : (
-        <Moon size={14} className="text-black" />
-      )}
-    </button>
-  ) : null;
-
   return (
     <nav className="border-b border-neutral-200 bg-white sticky top-0 z-40 px-4 sm:px-6 py-3 transition-colors">
-      <div className="max-w-7xl mx-auto flex flex-col xl:flex-row items-center justify-between gap-2.5 xl:gap-4">
-        {/* Top Row on Mobile/Tablet & Left Group on Desktop */}
-        <div className="flex items-center justify-between w-full xl:w-auto gap-4">
-          <Link href="/" className="flex items-center group cursor-pointer shrink-0 py-0.5 mr-2">
-            <span className="text-base font-black text-black tracking-tight transition-colors">
-              RSO USF
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        {/* Brand & Subtitle */}
+        <Link href="/" className="flex flex-col group cursor-pointer shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-base font-black text-black tracking-tight">
+              Member Catalog
             </span>
-          </Link>
+            <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-800 border border-neutral-300">
+              Career Fair
+            </span>
+          </div>
+          <span className="text-[11px] text-neutral-500 font-medium">
+            Engineering Candidate & Resume Directory
+          </span>
+        </Link>
 
-          {/* Navigation items for desktop (xl and up) */}
-          <div className="hidden xl:flex items-center gap-1 bg-neutral-100 p-1 rounded-lg text-xs font-semibold border border-neutral-200">
-            {navLinks.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md cursor-pointer whitespace-nowrap select-none ${
-                    isActive
-                      ? "bg-black text-white font-bold border border-black"
-                      : "text-neutral-700 font-semibold border border-transparent"
+        {/* Career Fair Action Controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Recruiter Shortlist Toggle Button */}
+          {onToggleShortlist && (
+            <button
+              type="button"
+              onClick={onToggleShortlist}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                isShortlistActive
+                  ? "bg-black text-white border-black shadow-2xs"
+                  : "bg-white text-neutral-700 border-neutral-300 hover:border-black hover:text-black"
+              }`}
+              title="Filter by your saved shortlist candidates"
+            >
+              <Bookmark
+                size={13}
+                className={isShortlistActive ? "fill-white text-white" : "text-neutral-500"}
+              />
+              <span className="hidden sm:inline">Shortlist</span>
+              {shortlistCount > 0 && (
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                    isShortlistActive ? "bg-white text-black" : "bg-neutral-900 text-white"
                   }`}
                 >
-                  <Icon size={14} className={isActive ? "text-white" : "text-neutral-600"} />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
+                  {shortlistCount}
+                </span>
+              )}
+            </button>
+          )}
 
-          {/* Mobile & Tablet Auth & Theme Controls: Shown in top row below xl */}
-          <div className="flex xl:hidden items-center gap-1.5 shrink-0">
-            {authControls}
-            {themeToggle}
-          </div>
-        </div>
+          {/* Export Resume Book Button */}
+          {onOpenResumeBook && (
+            <button
+              type="button"
+              onClick={onOpenResumeBook}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-black text-white border border-black hover:bg-neutral-800 transition-colors cursor-pointer shadow-2xs"
+              title="Open and export the Career Fair Resume Book"
+            >
+              <BookOpen size={13} className="text-white" />
+              <span>Resume Book</span>
+            </button>
+          )}
 
-        {/* Mobile / Tablet navigation links: Dedicated second row below xl so items never collide or get cut off */}
-        <div className="flex xl:hidden items-center flex-wrap gap-1 w-full pt-0.5">
-          {navLinks.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs whitespace-nowrap shrink-0 cursor-pointer select-none ${
-                  isActive
-                    ? "bg-black text-white font-bold border border-black"
-                    : "text-neutral-700 font-semibold border border-transparent"
-                }`}
-              >
-                <Icon size={13} className={isActive ? "text-white" : "text-neutral-600"} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Desktop Auth & Theme Controls: Shown on right side at xl and up */}
-        <div className="hidden xl:flex items-center gap-2 shrink-0">
-          {authControls}
-          {themeToggle}
+          {/* Theme Toggle */}
+          {toggleTheme && (
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex items-center justify-center p-2 rounded-lg bg-white border border-neutral-300 text-black cursor-pointer shrink-0"
+              aria-label="Toggle color theme"
+            >
+              {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+          )}
         </div>
       </div>
     </nav>

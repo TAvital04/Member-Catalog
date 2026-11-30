@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RSO USF Member Catalog",
+  title: "Member Catalog — Career Fair Talent Directory",
   description:
-    "Browse, filter, and discover RSO USF engineering candidate resumes, technical projects, and career portfolios.",
+    "Browse, filter, and discover engineering candidate resumes, technical skills, and project portfolios.",
 };
 
 export default function RootLayout({
