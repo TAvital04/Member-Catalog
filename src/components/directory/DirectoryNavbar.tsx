@@ -2,25 +2,19 @@
 
 import React from "react";
 import Link from "next/link";
-import { BookOpen, Bookmark, Sun, Moon, UserPlus, Share2 } from "lucide-react";
+import { FileSpreadsheet, Sun, Moon, UserPlus, Share2 } from "lucide-react";
 import { CHAPTER_CONFIG } from "@/config/chapter";
 
 export interface DirectoryNavbarProps {
   theme?: "light" | "dark";
   toggleTheme?: () => void;
-  onOpenResumeBook?: () => void;
-  shortlistCount?: number;
-  onToggleShortlist?: () => void;
-  isShortlistActive?: boolean;
+  onExportCsv?: () => void;
 }
 
 export default function DirectoryNavbar({
   theme = "light",
   toggleTheme,
-  onOpenResumeBook,
-  shortlistCount = 0,
-  onToggleShortlist,
-  isShortlistActive = false,
+  onExportCsv,
 }: DirectoryNavbarProps) {
   return (
     <nav className="border-b border-neutral-200 bg-white sticky top-0 z-40 px-4 sm:px-6 py-3 transition-colors">
@@ -45,59 +39,31 @@ export default function DirectoryNavbar({
           <Link
             href="/join"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-neutral-700 border border-neutral-300 hover:border-black hover:text-black transition-colors"
-            title="Submit your resume and profile to the directory"
+            title="Upload and parse your resume into the directory"
           >
             <UserPlus size={13} className="text-neutral-500" />
-            <span className="hidden sm:inline">Add Resume</span>
+            <span className="hidden sm:inline">Upload Resume</span>
           </Link>
 
           <Link
             href="/sponsors"
             className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-neutral-700 border border-neutral-300 hover:border-black hover:text-black transition-colors"
-            title="Manage sponsor share links & analytics"
+            title="Manage sponsor share links & analytics (Officer Passcode)"
           >
             <Share2 size={13} className="text-neutral-500" />
             <span>Sponsor Links</span>
           </Link>
-          {/* Recruiter Shortlist Toggle Button */}
-          {onToggleShortlist && (
-            <button
-              type="button"
-              onClick={onToggleShortlist}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                isShortlistActive
-                  ? "bg-black text-white border-black shadow-2xs"
-                  : "bg-white text-neutral-700 border-neutral-300 hover:border-black hover:text-black"
-              }`}
-              title="Filter by your saved shortlist candidates"
-            >
-              <Bookmark
-                size={13}
-                className={isShortlistActive ? "fill-white text-white" : "text-neutral-500"}
-              />
-              <span className="hidden sm:inline">Shortlist</span>
-              {shortlistCount > 0 && (
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                    isShortlistActive ? "bg-white text-black" : "bg-neutral-900 text-white"
-                  }`}
-                >
-                  {shortlistCount}
-                </span>
-              )}
-            </button>
-          )}
 
-          {/* Export Resume Book Button */}
-          {onOpenResumeBook && (
+          {/* Primary Export CSV Button */}
+          {onExportCsv && (
             <button
               type="button"
-              onClick={onOpenResumeBook}
+              onClick={onExportCsv}
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-black text-white border border-black hover:bg-neutral-800 transition-colors cursor-pointer shadow-2xs"
-              title="Open and export the Career Fair Resume Book"
+              title="Export filtered candidates to ATS-ready CSV"
             >
-              <BookOpen size={13} className="text-white" />
-              <span>Resume Book</span>
+              <FileSpreadsheet size={13} className="text-white" />
+              <span>Export CSV</span>
             </button>
           )}
 

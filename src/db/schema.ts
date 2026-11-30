@@ -162,44 +162,6 @@ export const events = pgTable('events', {
 });
 
 /**
- * Sponsor Links Table - Shareable Career Fair access tokens & view analytics per sponsor
- */
-export const sponsorLinks = pgTable('sponsor_links', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  token: varchar('token', { length: 64 }).notNull().unique(),
-  sponsorName: varchar('sponsor_name', { length: 255 }).notNull(),
-  tier: varchar('tier', { length: 50 }).default('Partner').notNull(),
-  fairLabel: varchar('fair_label', { length: 120 }).default('Career Fair').notNull(),
-  viewCount: integer('view_count').default(0).notNull(),
-  active: boolean('active').default(true).notNull(),
-  lastViewedAt: timestamp('last_viewed_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
-
-/**
- * Recruiter Shortlists Table - Persisted candidate bookmarks & private notes per recruiter
- */
-export const recruiterShortlists = pgTable(
-  'recruiter_shortlists',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    recruiterId: varchar('recruiter_id', { length: 150 }).notNull(),
-    candidateId: varchar('candidate_id', { length: 150 }).notNull(),
-    candidateName: varchar('candidate_name', { length: 150 }).notNull(),
-    candidateEmail: varchar('candidate_email', { length: 255 }).default('').notNull(),
-    candidateMajor: varchar('candidate_major', { length: 150 }).default('').notNull(),
-    gradDate: varchar('grad_date', { length: 50 }).default('').notNull(),
-    listName: varchar('list_name', { length: 100 }).default('General').notNull(),
-    notes: text('notes').default('').notNull(),
-    tags: jsonb('tags').$type<string[]>().default([]).notNull(),
-    savedAt: timestamp('saved_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    unique('recruiter_shortlists_recruiter_candidate_unique').on(table.recruiterId, table.candidateId),
-  ]
-);
-
-/**
  * Event Attendees Table - Join table linking Members to Events they attended
  */
 export const eventAttendees = pgTable(
@@ -255,44 +217,6 @@ export const ieeeProjects = pgTable('ieee_projects', {
 });
 
 /**
- * Sponsor Links Table - Shareable Career Fair access tokens & view analytics per sponsor
- */
-export const sponsorLinks = pgTable('sponsor_links', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  token: varchar('token', { length: 64 }).notNull().unique(),
-  sponsorName: varchar('sponsor_name', { length: 255 }).notNull(),
-  tier: varchar('tier', { length: 50 }).default('Partner').notNull(),
-  fairLabel: varchar('fair_label', { length: 120 }).default('Career Fair').notNull(),
-  viewCount: integer('view_count').default(0).notNull(),
-  active: boolean('active').default(true).notNull(),
-  lastViewedAt: timestamp('last_viewed_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
-
-/**
- * Recruiter Shortlists Table - Persisted candidate bookmarks & private notes per recruiter
- */
-export const recruiterShortlists = pgTable(
-  'recruiter_shortlists',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    recruiterId: varchar('recruiter_id', { length: 150 }).notNull(),
-    candidateId: varchar('candidate_id', { length: 150 }).notNull(),
-    candidateName: varchar('candidate_name', { length: 150 }).notNull(),
-    candidateEmail: varchar('candidate_email', { length: 255 }).default('').notNull(),
-    candidateMajor: varchar('candidate_major', { length: 150 }).default('').notNull(),
-    gradDate: varchar('grad_date', { length: 50 }).default('').notNull(),
-    listName: varchar('list_name', { length: 100 }).default('General').notNull(),
-    notes: text('notes').default('').notNull(),
-    tags: jsonb('tags').$type<string[]>().default([]).notNull(),
-    savedAt: timestamp('saved_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    unique('recruiter_shortlists_recruiter_candidate_unique').on(table.recruiterId, table.candidateId),
-  ]
-);
-
-/**
  * Project Participants Table - Links Members to IEEE Projects
  */
 export const projectParticipants = pgTable(
@@ -342,44 +266,6 @@ export const chapterSponsors = pgTable('chapter_sponsors', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
-
-/**
- * Sponsor Links Table - Shareable Career Fair access tokens & view analytics per sponsor
- */
-export const sponsorLinks = pgTable('sponsor_links', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  token: varchar('token', { length: 64 }).notNull().unique(),
-  sponsorName: varchar('sponsor_name', { length: 255 }).notNull(),
-  tier: varchar('tier', { length: 50 }).default('Partner').notNull(),
-  fairLabel: varchar('fair_label', { length: 120 }).default('Career Fair').notNull(),
-  viewCount: integer('view_count').default(0).notNull(),
-  active: boolean('active').default(true).notNull(),
-  lastViewedAt: timestamp('last_viewed_at', { withTimezone: true }),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
-
-/**
- * Recruiter Shortlists Table - Persisted candidate bookmarks & private notes per recruiter
- */
-export const recruiterShortlists = pgTable(
-  'recruiter_shortlists',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    recruiterId: varchar('recruiter_id', { length: 150 }).notNull(),
-    candidateId: varchar('candidate_id', { length: 150 }).notNull(),
-    candidateName: varchar('candidate_name', { length: 150 }).notNull(),
-    candidateEmail: varchar('candidate_email', { length: 255 }).default('').notNull(),
-    candidateMajor: varchar('candidate_major', { length: 150 }).default('').notNull(),
-    gradDate: varchar('grad_date', { length: 50 }).default('').notNull(),
-    listName: varchar('list_name', { length: 100 }).default('General').notNull(),
-    notes: text('notes').default('').notNull(),
-    tags: jsonb('tags').$type<string[]>().default([]).notNull(),
-    savedAt: timestamp('saved_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    unique('recruiter_shortlists_recruiter_candidate_unique').on(table.recruiterId, table.candidateId),
-  ]
-);
 
 /**
  * Portal Users Table - Authenticated RSO Leadership & Corporate Sponsor accounts
@@ -434,3 +320,15 @@ export const recruiterShortlists = pgTable(
     unique('recruiter_shortlists_recruiter_candidate_unique').on(table.recruiterId, table.candidateId),
   ]
 );
+
+/**
+ * Resume Files Table - Hosted PDF binary storage (base64) for zero-broken-link recruiter access
+ */
+export const resumeFiles = pgTable('resume_files', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  fileName: varchar('file_name', { length: 255 }).notNull(),
+  mimeType: varchar('mime_type', { length: 100 }).default('application/pdf').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  contentBase64: text('content_base64').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});

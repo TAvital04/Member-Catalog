@@ -19,6 +19,7 @@ interface StudentDirectoryResultsProps {
   onSelectStudent: (student: Student | null) => void;
   onDeleteStudent?: (id: string) => void;
   onResetAllFilters: () => void;
+  matchMetadata?: Record<string, { score: number; matchReason: string }>;
 }
 
 export default function StudentDirectoryResults({
@@ -34,6 +35,7 @@ export default function StudentDirectoryResults({
   onSelectStudent,
   onDeleteStudent,
   onResetAllFilters,
+  matchMetadata,
 }: StudentDirectoryResultsProps) {
   if (isLoading) {
     return (
@@ -59,6 +61,8 @@ export default function StudentDirectoryResults({
               isRecruiter={isRecruiter}
               isShortlisted={isShortlisted ? isShortlisted(student.id) : false}
               onToggleShortlist={onToggleShortlist}
+              matchScore={matchMetadata?.[student.id]?.score}
+              matchReason={matchMetadata?.[student.id]?.matchReason}
             />
           ))}
         </div>

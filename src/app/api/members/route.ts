@@ -11,6 +11,8 @@ import { getStudentSlug } from "@/lib/studentSlug";
 import { CHAPTER_CONFIG } from "@/config/chapter";
 import { Student } from "@/data/students";
 import { eq } from "drizzle-orm";
+import { isOfficerAuthenticated } from "@/lib/officerAuth";
+import { isProductionDbRequired, productionDbUnavailableResponse } from "@/lib/dbGuard";
 
 export { getDynamicMembers };
 
@@ -47,10 +49,9 @@ export async function GET(request?: Request) {
  */
 export async function DELETE(request: Request) {
   try {
-    const role = request.headers.get("x-user-role") || "standard";
-    if (role !== "admin") {
+    if (!isOfficerAuthenticated(request)) {
       return Response.json(
-        { success: false, error: "Unauthorized. Admin role required." },
+        { success: false, error: "Unauthorized. Officer passcode session required." },
         { status: 403 }
       );
     }
@@ -116,6 +117,28 @@ export async function POST(request: Request) {
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean);
+
+    const workExperiences = Array.isArray(body.workExperiences)
+      ? body.workExperiences.map((w: any) => ({
+          name: String(w?.name || "").slice(0, 80),
+          title: String(w?.title || "").slice(0, 80),
+          description: String(w?.description || "").slice(0, 300),
+          startDate: String(w?.startDate || ""),
+          endDate: w?.endDate ? String(w.endDate) : undefined,
+          currentJob: Boolean(w?.currentJob),
+        }))
+      : [];
+
+    const projects = Array.isArray(body.projects)
+      ? body.projects.map((p: any) => ({
+          name: String(p?.name || "").slice(0, 80),
+          description: String(p?.description || "").slice(0, 300),
+          startDate: String(p?.startDate || ""),
+          endDate: p?.endDate ? String(p.endDate) : undefined,
+          current: Boolean(p?.current),
+          projectLinks: Array.isArray(p?.projectLinks) ? p.projectLinks : [],
+        }))
+      : [];
 
     const socialLinks: Array<{ platformName: string; profileUrl: string }> = [];
     if (body.linkedinUrl && String(body.linkedinUrl).trim()) {
@@ -211,8 +234,22 @@ export async function POST(request: Request) {
             socialLinks,
             education: [educationEntry],
             skills,
-            workExperience: [],
-            projects: [],
+            workExperience: workExperiences.map((w: any) => ({
+              companyName: w.name,
+              jobTitle: w.title,
+              startDate: w.startDate,
+              endDate: w.endDate,
+              description: w.description,
+              isCurrentJob: Boolean(w.currentJob),
+            })),
+            projects: projects.map((p: any) => ({
+              projectName: p.name,
+              description: p.description,
+              startDate: p.startDate,
+              endDate: p.endDate,
+              isOngoing: Boolean(p.current),
+              projectLinks: Array.isArray(p.projectLinks) ? p.projectLinks : [],
+            })),
             clubMemberships: [],
             certifications: [],
             ferpaConsentSigned: true,
@@ -223,6 +260,9 @@ export async function POST(request: Request) {
         persistedId = insertedResume.id;
       }
     } catch (dbErr) {
+      if (isProductionDbRequired()) {
+        return productionDbUnavailableResponse();
+      }
       console.warn("[API Warning] Database unavailable during member onboarding, saving to dynamic store:", dbErr);
     }
 
@@ -232,7 +272,7 @@ export async function POST(request: Request) {
       email,
       bio,
       skills,
-      links: socialLinks.map((l) => ({ name: l.platformName, url: l.profileUrl })),
+      links: socialLinks.map((l) => ({ name: l.platformName, text: l.profileUrl })),
       education: [
         {
           schoolName: CHAPTER_CONFIG.universityName,
@@ -245,8 +285,8 @@ export async function POST(request: Request) {
           current: true,
         },
       ],
-      projects: [],
-      workExperiences: [],
+      projects,
+      workExperiences,
       clubs: [],
       events: [],
       resumeLink: resumePdfUrl,

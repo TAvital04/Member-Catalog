@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { db, sponsorLinks } from "@/db";
 import { desc, eq, sql } from "drizzle-orm";
+import { isOfficerAuthenticated } from "@/lib/officerAuth";
+import { isProductionDbRequired, productionDbUnavailableResponse } from "@/lib/dbGuard";
 
 export interface SponsorLinkRecord {
   id: string;
@@ -32,8 +34,15 @@ function makeToken(sponsorName: string): string {
   return `${base || "sponsor"}-${rand}`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    if (!isOfficerAuthenticated(request)) {
+      return NextResponse.json(
+        { success: false, error: "Officer authentication required." },
+        { status: 401 }
+      );
+    }
+
     try {
       const rows = await db
         .select()
@@ -54,6 +63,9 @@ export async function GET() {
 
       return NextResponse.json({ success: true, source: "database", data });
     } catch {
+      if (isProductionDbRequired()) {
+        return productionDbUnavailableResponse();
+      }
       return NextResponse.json({
         success: true,
         source: "store",
@@ -96,6 +108,13 @@ export async function POST(request: Request) {
       }
 
       return NextResponse.json({ success: true });
+    }
+
+    if (!isOfficerAuthenticated(request)) {
+      return NextResponse.json(
+        { success: false, error: "Officer authentication required." },
+        { status: 401 }
+      );
     }
 
     const sponsorName = String(body.sponsorName || "").trim();
@@ -146,6 +165,9 @@ export async function POST(request: Request) {
         createdAt: inserted.createdAt.toISOString(),
       };
     } catch {
+      if (isProductionDbRequired()) {
+        return productionDbUnavailableResponse();
+      }
       globalForLinks.__sponsorLinksStore!.unshift(record);
     }
 
@@ -160,6 +182,13 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    if (!isOfficerAuthenticated(request)) {
+      return NextResponse.json(
+        { success: false, error: "Officer authentication required." },
+        { status: 401 }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const token = searchParams.get("token")?.trim().toLowerCase();
     if (!token) {
@@ -169,7 +198,9 @@ export async function DELETE(request: Request) {
     try {
       await db.delete(sponsorLinks).where(eq(sponsorLinks.token, token));
     } catch {
-      // Fallback
+      if (isProductionDbRequired()) {
+        return productionDbUnavailableResponse();
+      }
     }
 
     globalForLinks.__sponsorLinksStore = globalForLinks.__sponsorLinksStore!.filter(

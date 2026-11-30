@@ -1,40 +1,59 @@
-# Member Catalog — Career Fair Talent Directory & Resume Book
+# Member Catalog — Career Fair Resume Parser & ATS Export Directory
 
-A lightweight, zero-overhead student portfolio directory and batch Resume Book platform built specifically for university student organizations (RSOs) hosting or attending **engineering career fairs**.
+A lightweight, ATS-first student resume parser and candidate directory built for university student organizations (RSOs) hosting or attending **engineering career fairs**.
 
 ---
 
 ## 🎯 Purpose & Career Fair Focus
 
-University student organizations often struggle to connect their members with visiting corporate recruiters. Traditional approaches (collecting loose paper resumes or sending chaotic Google Drive folders) fail to highlight student technical skills and project achievements.
+Visiting corporate recruiters rarely manage hiring pipelines inside a student organization's web app—they filter and evaluate candidates inside their own Applicant Tracking System (ATS). Meanwhile, students already have 1-page PDF resumes and shouldn't have to re-type their entire history into web forms.
 
-The **Member Catalog** solves this by providing:
+The **Member Catalog** bridges this gap by:
 
-1. **Instant Candidate Discovery**: Recruiters can immediately search and filter members by:
-   - **Major / Degree**: Computer Science, Computer Engineering, Electrical Engineering, etc.
-   - **Graduation Term**: e.g., May 2025, Dec 2025, May 2026, Dec 2026.
-   - **Seeking Status**: Full-time, Summer Internship, or Local Co-Op / Part-Time.
-   - **Technical Competencies**: Filter by verified skills (C++, Python, Embedded Systems, PCB Design, ROS2, etc.).
-   - **Activity Ranking**: Students who actively build and contribute to the chapter naturally surface first under the "Most Active" algorithm.
+1. **Parsing & Hosting Student Resumes**: Students upload a PDF/TXT resume at `/join`. The built-in parser (`/api/parse-resume`) extracts structured ATS fields (with optional Gemini LLM extraction when `GEMINI_API_KEY` is set), and `/api/resumes` hosts the uploaded PDF directly so recruiters never hit broken Google Drive permission walls.
+2. **Providing a Lean, Searchable Fair Directory (`/`)**: Visiting engineers and smaller local sponsors can search (`Ctrl+K`), filter by major, technical skills (`AND`/`OR`), graduation date, or local co-op availability, paste a job description to rank matches, and click any candidate card to open their **Resume PDF** directly.
+3. **One-Click ATS Bulk Export**: Recruiters can export the filtered or job-matched cohort directly as **CSV** (primary format for Workday, Greenhouse, and Lever bulk imports), **ATS JSON**, or a **PDF ZIP** bundle of hosted resumes.
 
-2. **One-Click Resume PDF Access**: Every candidate card and profile modal features a prominent **"View Resume PDF"** button, allowing recruiters to inspect the candidate's actual 1-page resume instantly.
+---
 
-3. **Batch "Resume Book" Compilation**:
-   - Recruiters and chapter officers can customize and export the official Career Fair Resume Book.
-   - Options to filter by major, graduation year, or recruiter bookmarks.
-   - High-resolution, print-ready viewer (`ResumeBookViewer`) with page breaks for Print-to-PDF, alongside CSV and JSON data exports.
+## 🛠️ Specific Functions for University Student Organization Career Fairs
 
-4. **Recruiter Shortlists & Private Notes**:
-   - Visiting recruiters can bookmark standout candidates they meet at fair booths.
-   - Add private internal evaluation notes and tags directly to candidate cards.
-   - One-click copy of all shortlisted student emails for easy follow-up.
+### 1. Resume Parsing & Direct PDF Hosting (`/join`, `POST /api/parse-resume`, `POST /api/resumes`)
+- **PDF & Text Resume Parsing (`src/lib/resumeParser.ts`)**: Extracts text from uploaded PDFs (FlateDecode streams, literal/hex text operators) or pasted resume text, with optional structured JSON extraction via `GEMINI_API_KEY`.
+- **Direct PDF Hosting (`/api/resumes/[id]`)**: Stores uploaded PDFs (up to 5 MB) in PostgreSQL (`resumeFiles`) and serves them inline—eliminating broken external Drive links.
+- **FERPA & GPA Privacy Controls**: Students confirm their parsed fields, opt in/out of including GPA in ATS exports, and sign recruiter-sharing consent before publishing.
+- **Instant Publication**: Upserts the parsed candidate into PostgreSQL via `POST /api/members` (failing closed with `503` in production if `DATABASE_URL` is unavailable) and generates a shareable `/u/<slug>` vanity URL.
 
-5. **Direct, Frictionless Candidate Contact**:
-   - No login walls or cumbersome in-app messaging barriers.
-   - Direct `mailto:` contact links, verified LinkedIn, GitHub, and personal portfolio links.
+### 2. Lean Candidate Discovery & Direct PDF Access (`/`)
+- **Full-Text Search (`Ctrl+K`)**: Real-time search across candidate names, majors, bios, technical skills, work experience companies/titles, and project names/descriptions.
+- **Faceted Filter Sidebar (`FilterSidebar` & `ActiveFiltersBar`)**:
+  - **Degree & Major**: Multi-select filtering across engineering and computing majors.
+  - **Technical Skills (`AND` / `OR` Logic)**: Multi-select skill filtering with an `AND` (match all) vs. `OR` (match any) toggle and alias/fuzzy skill matching.
+  - **Graduation Date, Events & Projects**: Filter by graduation term/cohort, chapter workshops attended, and RSO engineering projects.
+  - **Local / Co-Op Quick Filter (`?local=true`)**: One-click toggle to isolate candidates seeking local part-time co-ops.
+- **Multi-Criteria Sorting (`ASC` / `DESC`)**: Sort by Activity (Most Active Ever / Last 2 Weeks), Timeline (Recently Updated / Created), or Academics (GPA / Graduation Date).
+- **Direct Resume PDF Cards**: Clicking any candidate card opens their Resume PDF directly in a new tab.
 
-6. **Shareable Vanity Portfolios (`/u/[slug]`)**:
-   - Clean, verified public URL for students to feature on paper resumes, LinkedIn profiles, or QR codes.
+### 3. Paste Job Description Matcher (`src/lib/jobMatcher.ts`)
+- **Zero-Integration Role Matching**: Recruiters paste a job description into the **Match Job Description** panel on `/` without needing ATS API keys or IT approval.
+- **Automatic Criteria Extraction**: Extracts required technical skills, target majors, graduation years, role type (`Internship`, `Co-op`, `Full-time`), and minimum GPA from the pasted text.
+- **Ranked Matches & Explanations**: Scores and ranks matching candidates (`0–100%`), displays a match percentage badge and concise match summary on each card, and lets recruiters export only the matched cohort.
+
+### 4. CSV, ATS JSON & Resume ZIP Export (`/`, `/api/resume-book`, `src/lib/resumeZip.ts`)
+- **Primary CSV Export**: One-click spreadsheet export formatted for bulk ATS import (Workday, Greenhouse, Lever, iCIMS).
+- **ATS JSON Export**: Structured JSON download of the filtered/matched cohort, also available programmatically via `GET` and `POST /api/resume-book`.
+- **PDF ZIP Bundle**: Zero-dependency browser ZIP builder that bundles all locally hosted Resume PDFs in the current view into a single `career_fair_resumes.zip` download.
+
+### 5. Shareable Public Vanity Portfolios (`/u/[slug]`)
+- **Permanent Candidate URL**: Clean `/u/<slug>` page for paper resumes, LinkedIn profiles, and booth QR codes.
+- **Anti-Scraping Privacy**: Omits website contact forms on public vanity pages while showcasing verified chapter credentials, projects, skills, and attended events.
+
+### 6. Officer-Protected Sponsor Share Links & Analytics (`/sponsors`, `/api/sponsor-links`, `/api/officer-auth`)
+- **Officer Passcode Gate (`OFFICER_PASSCODE`)**: Protects sponsor link management and `DELETE /api/members` behind an HMAC-signed HTTP-only cookie session.
+- **Custom Sponsor Links (`/?sponsor=<token>`)**: Chapter officers generate dedicated directory URLs per visiting company, sponsorship tier (`Platinum`, `Gold`, `Silver`, `Partner`), and career fair event label, with view-count and `lastViewedAt` tracking.
+
+### 7. White-Label RSO Configuration (`src/config/chapter.ts`)
+- **Environment-Driven Branding**: Centralizes `chapterName`, `shortName`, `universityName`, `badgeText`, `subtitle`, `resumeBookTitle`, and `contactEmail` via `NEXT_PUBLIC_*` environment variables.
 
 ---
 
@@ -45,33 +64,61 @@ Member-Catalog/
 ├── src/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── members/         # Candidate profile query endpoint
-│   │   │   ├── resume-book/     # Batch Resume Book compilation API
-│   │   │   └── shortlists/      # Recruiter candidate bookmarking API
+│   │   │   ├── members/         # Candidate profile query, onboarding & officer-gated delete
+│   │   │   ├── officer-auth/    # Officer passcode session endpoint
+│   │   │   ├── parse-resume/    # PDF & text resume parser -> ATS JSON endpoint
+│   │   │   ├── resume-book/     # ATS JSON compilation API
+│   │   │   ├── resumes/         # Direct PDF upload & inline serving (/api/resumes/[id])
+│   │   │   └── sponsor-links/   # Officer-gated sponsor link & analytics API
+│   │   ├── join/                # Resume upload, parsing, hosting & publish page
+│   │   ├── sponsors/            # Passcode-gated sponsor share links & analytics dashboard
 │   │   ├── u/[slug]/            # Shareable public member vanity portfolio
-│   │   ├── globals.css          # Design tokens & print-to-PDF page formatting
+│   │   ├── globals.css          # Design tokens
 │   │   ├── layout.tsx           # Application layout wrapper
-│   │   └── page.tsx             # Main Career Fair candidate directory
+│   │   └── page.tsx             # Lean Career Fair directory, JD matcher & ATS export
 │   ├── components/
-│   │   ├── common/              # Avatar, StatusBadge, CustomDropdown, Tooltip
-│   │   ├── directory/           # DirectoryNavbar, FilterSidebar, StudentCard, ShortlistToolbar
-│   │   ├── modal/               # PortfolioModal, StudentUpperInfo, StudentLowerInfo, tabs
-│   │   ├── resumebook/          # ResumeBookViewer & print view
-│   │   ├── timeline/            # Candidate project/education timeline renderers
-│   │   └── ui/                  # Clean monochrome UI primitives
+│   │   ├── common/              # Avatar, CustomDropdown, EmptyState, Tooltip
+│   │   ├── directory/           # DirectoryNavbar, FilterSidebar, StudentCard
+│   │   └── ui/                  # Monochrome UI primitives
+│   ├── config/                  # White-label RSO chapter configuration
 │   ├── data/                    # Candidate domain models & sample chapter data
-│   ├── db/                      # Drizzle ORM client, schemas, and candidate seeds
-│   ├── hooks/                   # Custom React hooks (filters, theme, shortlists)
-│   ├── lib/                     # Utilities (candidate enrichment, resumeBook engine, points)
-│   ├── shared/                  # Domain types and interfaces
-│   └── types/                   # Resume Book and shortlist TypeScript definitions
+│   ├── db/                      # Drizzle ORM client, schemas (incl. resumeFiles), and seeds
+│   ├── hooks/                   # Custom React hooks (filters, theme, data)
+│   └── lib/                     # Resume parser, job matcher, ZIP bundler, officer auth, DB guard
 ├── package.json
 └── tsconfig.json
 ```
 
 ---
 
-## ⚡ Quick Start
+## ⚙️ Environment Variables
+
+```bash
+DATABASE_URL=postgresql://...       # Required in production (PostgreSQL)
+OFFICER_PASSCODE=your-secret-code   # Required in production for /sponsors & DELETE /api/members
+GEMINI_API_KEY=...                  # Optional: enables LLM-assisted resume parsing
+```
+
+## 🐳 Docker Quick Start (No Local `pnpm` Required)
+
+The included [Dockerfile](Dockerfile) (`node:20-alpine` with Corepack `pnpm`) and [docker-compose.yml](docker-compose.yml) bundle the Next.js app and PostgreSQL 16 together:
+
+```bash
+# 1. Build and start PostgreSQL + Next.js dev server on port 3001
+docker compose up --build
+
+# 2. Push the Drizzle schema (including resume_files) and seed sample data
+docker compose exec app pnpm db:push
+docker compose exec app pnpm db:seed
+
+# 3. Run typecheck, lint, or tests inside the container
+docker compose exec app pnpm typecheck
+docker compose exec app pnpm test
+```
+
+Open [http://localhost:3001](http://localhost:3001) to view the Career Fair Member Catalog.
+
+## ⚡ Local Quick Start (With `pnpm`)
 
 ```bash
 # Install dependencies
@@ -81,4 +128,4 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the Career Fair Member Catalog.
+Open [http://localhost:3001](http://localhost:3001) to view the Career Fair Member Catalog.
