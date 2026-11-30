@@ -136,14 +136,16 @@ export default function SponsorLinksPage() {
     }
   };
 
-  const handleCopy = async (token: string) => {
-    const url =
-      typeof window !== "undefined"
-        ? `${window.location.origin}/?sponsor=${encodeURIComponent(token)}`
+  const handleCopy = async (token: string, mode: "directory" | "scanner" = "directory") => {
+    const path =
+      mode === "scanner"
+        ? `/scan?import=${encodeURIComponent(token)}`
         : `/?sponsor=${encodeURIComponent(token)}`;
+    const url =
+      typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedToken(token);
+      setCopiedToken(`${mode}:${token}`);
       setTimeout(() => setCopiedToken(null), 2000);
     } catch {
       // Ignore clipboard failure
@@ -362,15 +364,28 @@ export default function SponsorLinksPage() {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
-                          onClick={() => handleCopy(item.token)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-black text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                          onClick={() => handleCopy(item.token, "scanner")}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-neutral-300 text-black hover:border-black transition-colors cursor-pointer"
+                          title="Copy 1-click /scan RSO Pack import link"
                         >
-                          {copiedToken === item.token ? (
+                          {copiedToken === `scanner:${item.token}` ? (
                             <Check size={13} />
                           ) : (
                             <Copy size={13} />
                           )}
-                          {copiedToken === item.token ? "Copied" : "Copy Link"}
+                          {copiedToken === `scanner:${item.token}` ? "Copied" : "Scanner Link"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(item.token, "directory")}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-black text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                        >
+                          {copiedToken === `directory:${item.token}` ? (
+                            <Check size={13} />
+                          ) : (
+                            <Copy size={13} />
+                          )}
+                          {copiedToken === `directory:${item.token}` ? "Copied" : "Copy Link"}
                         </button>
                         <button
                           type="button"

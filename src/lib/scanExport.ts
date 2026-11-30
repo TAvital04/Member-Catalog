@@ -1,10 +1,10 @@
 /**
  * @file scanExport.ts
- * @description Offline export helpers (CSV, ATS JSON, and ZIP of scanned images)
- * for paper resumes captured on /scan.
+ * @description Offline export helpers (CSV, ATS JSON, and ZIP of scanned images / hosted PDFs)
+ * for the unified /scan workspace.
  */
 
-import type { ScannedResumeRecord } from "@/lib/scanStorage";
+import type { ScannedResumeRecord } from "@/lib/scanDedupe";
 import { buildZipBlob } from "@/lib/resumeZip";
 
 function triggerDownload(blob: Blob, filename: string) {
@@ -20,7 +20,7 @@ function triggerDownload(blob: Blob, filename: string) {
 
 export function exportScansCsv(
   scans: ScannedResumeRecord[],
-  filename = "career_fair_scanned_resumes.csv"
+  filename = "career_fair_candidates.csv"
 ): void {
   if (typeof window === "undefined" || scans.length === 0) return;
 
@@ -39,9 +39,12 @@ export function exportScansCsv(
     "GPA",
     "Seeking Status",
     "Technical Skills",
+    "Sources",
+    "Met at Booth",
+    "Resume PDF URL",
     "Recruiter Note",
     "Scanned Image File",
-    "Scanned At",
+    "Captured At",
   ];
 
   const rows = scans.map((s) =>
@@ -55,6 +58,9 @@ export function exportScansCsv(
       esc(s.parsed.gpa),
       esc(s.parsed.status),
       esc(s.parsed.skills.join("; ")),
+      esc((s.sources || []).join("; ")),
+      esc(s.metAtBooth ? "Yes" : "No"),
+      esc(s.resumePdfUrl || ""),
       esc(s.recruiterNote),
       esc(s.imageFileName),
       esc(s.scannedAt),
@@ -67,12 +73,12 @@ export function exportScansCsv(
 
 export function exportScansJson(
   scans: ScannedResumeRecord[],
-  filename = "career_fair_scanned_resumes_ats.json"
+  filename = "career_fair_candidates_ats.json"
 ): void {
   if (typeof window === "undefined" || scans.length === 0) return;
 
   const payload = {
-    schema: "ats-scanned-resumes-v1",
+    schema: "ats-unified-career-fair-v1",
     exportedAt: new Date().toISOString(),
     total: scans.length,
     candidates: scans.map((s) => ({
@@ -89,8 +95,11 @@ export function exportScansJson(
       bio: s.parsed.bio,
       workExperiences: s.parsed.workExperiences,
       projects: s.parsed.projects,
+      sources: s.sources || [],
+      metAtBooth: s.metAtBooth,
+      resumePdfUrl: s.resumePdfUrl || null,
       recruiterNote: s.recruiterNote,
-      imageFileName: s.imageFileName,
+      imageFileName: s.imageFileName || null,
       scannedAt: s.scannedAt,
     })),
   };
@@ -101,32 +110,52 @@ export function exportScansJson(
   );
 }
 
-export function exportScansZip(
+export async function exportScansZip(
   scans: ScannedResumeRecord[],
-  filename = "career_fair_scanned_images.zip"
-): void {
-  if (typeof window === "undefined" || scans.length === 0) return;
+  filename = "career_fair_resumes_bundle.zip"
+): Promise<number> {
+  if (typeof window === "undefined" || scans.length === 0) return 0;
 
   const files: Array<{ name: string; data: Uint8Array }> = [];
   for (let i = 0; i < scans.length; i++) {
     const scan = scans[i];
-    const commaIdx = scan.imageDataUrl.indexOf(",");
-    if (commaIdx === -1) continue;
-    const base64 = scan.imageDataUrl.slice(commaIdx + 1);
-    const binary = atob(base64);
-    const bytes = new Uint8Array(binary.length);
-    for (let j = 0; j < binary.length; j++) {
-      bytes[j] = binary.charCodeAt(j);
-    }
     const safeCandidate =
-      (scan.parsed.fullName || `scan_${i + 1}`).replace(/[^a-zA-Z0-9_-]+/g, "_");
-    const ext = scan.imageFileName.split(".").pop() || "jpg";
-    files.push({
-      name: `${safeCandidate}_${i + 1}.${ext}`,
-      data: bytes,
-    });
+      (scan.parsed.fullName || `candidate_${i + 1}`).replace(/[^a-zA-Z0-9_-]+/g, "_");
+
+    if (scan.imageDataUrl) {
+      const commaIdx = scan.imageDataUrl.indexOf(",");
+      if (commaIdx !== -1) {
+        const base64 = scan.imageDataUrl.slice(commaIdx + 1);
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let j = 0; j < binary.length; j++) {
+          bytes[j] = binary.charCodeAt(j);
+        }
+        const ext = scan.imageFileName.split(".").pop() || "jpg";
+        files.push({
+          name: `${safeCandidate}_scan_${i + 1}.${ext}`,
+          data: bytes,
+        });
+      }
+    }
+
+    if (scan.resumePdfUrl && scan.resumePdfUrl.startsWith("/api/resumes/")) {
+      try {
+        const res = await fetch(scan.resumePdfUrl);
+        if (res.ok) {
+          const buf = new Uint8Array(await res.arrayBuffer());
+          files.push({
+            name: `${safeCandidate}_Resume.pdf`,
+            data: buf,
+          });
+        }
+      } catch {
+        // Offline or unreachable; keep scanned image if present
+      }
+    }
   }
 
-  if (files.length === 0) return;
+  if (files.length === 0) return 0;
   triggerDownload(buildZipBlob(files), filename);
+  return files.length;
 }

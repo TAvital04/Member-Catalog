@@ -34,30 +34,32 @@ The **Member Catalog** bridges this gap by:
 - **Multi-Criteria Sorting (`ASC` / `DESC`)**: Sort by Timeline (Recently Updated / Added) or Academics (GPA / Graduation Date).
 - **Direct Resume PDF Cards**: Clicking any candidate card opens their Resume PDF directly in a new tab.
 
-### 3. Offline Phone Paper-Resume Scanner (`/scan`, `src/lib/scanStorage.ts`, `src/lib/scanExport.ts`)
-- **Zero-Account, Offline Booth Capture**: Visiting recruiters open `/scan` on their phone (no login required), snap photos of paper resumes via the native camera (`capture="environment"`), and store them locally in browser `IndexedDB`.
-- **Offline Parsing & Online AI Clean-Up**: Runs `parseResumeText` locally in the browser on pasted OCR/Live Text, or calls `/api/parse-resume` for AI-assisted extraction when back on Wi-Fi, plus inline recruiter booth notes.
-- **End-of-Fair Batch Export**: Exports the scanned stack directly to **CSV**, **ATS JSON**, or an **Images ZIP** bundle.
+### 3. Unified Offline Phone Paper-Resume Scanner & RSO Pack Import (`/scan`, `src/lib/scanStorage.ts`, `src/lib/scanDedupe.ts`, `src/lib/scanExport.ts`)
+- **Zero-Account, Unified Offline Workspace**: Visiting recruiters open `/scan` on their phone (no login required), snap photos of paper resumes via the native camera (`capture="environment"`), and store everything locally in browser `IndexedDB`.
+- **1-Click RSO Pack Import (`/scan?import=<token>`)**: Chapter officers can share a scanner import link from `/sponsors`; opening it pre-loads the RSO's digital resumes into the recruiter's same local `IndexedDB` workspace (and tracks sponsor views).
+- **Automatic Duplicate Student Merging**: If a pre-loaded RSO member also hands in a paper resume at the booth, `scanDedupe.ts` matches them by email (or normalized Name + Graduation Term) and smart-merges—preserving the clean digital PDF/fields while attaching the booth scan photo, note, and `Met at Booth` badge.
+- **Offline Parsing & Online AI Clean-Up**: Runs `parseResumeText` locally in the browser on pasted OCR/Live Text, or calls `/api/parse-resume` for AI-assisted extraction when back on Wi-Fi.
+- **End-of-Fair Batch Export**: Filters (`All`, `Met at Booth`, `RSO Pack`) and exports directly to **CSV**, **ATS JSON**, or a **Bundle ZIP** of scanned images and hosted PDFs.
 
-### 3. Paste Job Description Matcher (`src/lib/jobMatcher.ts`)
+### 4. Paste Job Description Matcher (`src/lib/jobMatcher.ts`)
 - **Zero-Integration Role Matching**: Recruiters paste a job description into the **Match Job Description** panel on `/` without needing ATS API keys or IT approval.
 - **Automatic Criteria Extraction**: Extracts required technical skills, target majors, graduation years, role type (`Internship`, `Co-op`, `Full-time`), and minimum GPA from the pasted text.
 - **Ranked Matches & Explanations**: Scores and ranks matching candidates (`0–100%`), displays a match percentage badge and concise match summary on each card, and lets recruiters export only the matched cohort.
 
-### 4. CSV, ATS JSON & Resume ZIP Export (`/`, `/api/resume-book`, `src/lib/resumeZip.ts`)
+### 5. CSV, ATS JSON & Resume ZIP Export (`/`, `/api/resume-book`, `src/lib/resumeZip.ts`)
 - **Primary CSV Export**: One-click spreadsheet export formatted for bulk ATS import (Workday, Greenhouse, Lever, iCIMS).
 - **ATS JSON Export**: Structured JSON download of the filtered/matched cohort, also available programmatically via `GET` and `POST /api/resume-book`.
 - **PDF ZIP Bundle**: Zero-dependency browser ZIP builder that bundles all locally hosted Resume PDFs in the current view into a single `career_fair_resumes.zip` download.
 
-### 5. Shareable Public Vanity Portfolios (`/u/[slug]`)
+### 6. Shareable Public Vanity Portfolios (`/u/[slug]`)
 - **Permanent Candidate URL**: Clean `/u/<slug>` page for paper resumes, LinkedIn profiles, and booth QR codes.
 - **Anti-Scraping Privacy**: Omits website contact forms on public vanity pages while showcasing verified chapter credentials, projects, skills, and attended events.
 
-### 6. Officer-Protected Sponsor Share Links & Analytics (`/sponsors`, `/api/sponsor-links`, `/api/officer-auth`)
+### 7. Officer-Protected Sponsor Share Links & Analytics (`/sponsors`, `/api/sponsor-links`, `/api/officer-auth`)
 - **Officer Passcode Gate (`OFFICER_PASSCODE`)**: Protects sponsor link management and `DELETE /api/members` behind an HMAC-signed HTTP-only cookie session.
 - **Custom Sponsor Links (`/?sponsor=<token>`)**: Chapter officers generate dedicated directory URLs per visiting company, sponsorship tier (`Platinum`, `Gold`, `Silver`, `Partner`), and career fair event label, with view-count and `lastViewedAt` tracking.
 
-### 7. White-Label RSO Configuration (`src/config/chapter.ts`)
+### 8. White-Label RSO Configuration (`src/config/chapter.ts`)
 - **Environment-Driven Branding**: Centralizes `chapterName`, `shortName`, `universityName`, `badgeText`, `subtitle`, `resumeBookTitle`, and `contactEmail` via `NEXT_PUBLIC_*` environment variables.
 
 ---

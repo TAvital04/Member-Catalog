@@ -8,6 +8,10 @@ import {
 } from "@/lib/resumeParser";
 import { extractJobCriteria, matchStudentsToJob } from "@/lib/jobMatcher";
 import {
+  dedupeAndUpsertRecord,
+  rsoCandidateToScanRecord,
+} from "@/lib/scanDedupe";
+import {
   verifyOfficerPasscode,
   createOfficerSessionToken,
   verifyOfficerSessionToken,
@@ -229,5 +233,68 @@ describe("Local Backend Emulators & Career Fair Workflows", () => {
       )
     );
     expect(delRes.status).toBe(200);
+  });
+
+  it("deduplicates and smart-merges pre-loaded RSO candidates with booth paper scans", () => {
+    const rsoRecord = rsoCandidateToScanRecord(
+      {
+        id: "cand-1",
+        name: "Alex Rivera",
+        email: "arivera@usf.edu",
+        major: "Computer Engineering",
+        degree: "Bachelor of Science",
+        gradDate: "May 2026",
+        gpa: 3.82,
+        bio: "Embedded systems student",
+        skills: ["C++", "STM32", "Python"],
+        resumePdfUrl: "/api/resumes/pdf-123",
+        portfolioUrl: "/u/alex-rivera",
+        projects: [],
+        events: [],
+        workExperiences: [],
+      },
+      "IEEE USF"
+    );
+
+    // Booth scan of the same student via email (even with sparser OCR skills)
+    const boothScan = {
+      id: "scan-99",
+      imageDataUrl: "data:image/jpeg;base64,AAAA",
+      imageFileName: "alex_paper.jpg",
+      rawText: "Alex Rivera arivera@usf.edu",
+      parsed: {
+        fullName: "Alex Rivera",
+        email: "ARIVERA@usf.edu",
+        major: "Computer Engineering",
+        degreeType: "Bachelor of Science",
+        graduationYear: "May 2026",
+        status: "Seeking Internship" as const,
+        skills: ["ROS2"],
+        bio: "",
+        workExperiences: [],
+        projects: [],
+        rawTextPreview: "",
+      },
+      recruiterNote: "Strong robotics demo at booth",
+      scannedAt: "2026-11-29T23:00:00.000Z",
+      sources: ["Booth Scan"],
+      metAtBooth: true,
+    };
+
+    const { records, merged, mergedRecord } = dedupeAndUpsertRecord(
+      [rsoRecord],
+      boothScan
+    );
+
+    expect(merged).toBe(true);
+    expect(records).toHaveLength(1);
+    expect(mergedRecord.resumePdfUrl).toBe("/api/resumes/pdf-123");
+    expect(mergedRecord.imageDataUrl).toBe("data:image/jpeg;base64,AAAA");
+    expect(mergedRecord.metAtBooth).toBe(true);
+    expect(mergedRecord.sources).toEqual(["IEEE USF", "Booth Scan"]);
+    expect(mergedRecord.parsed.skills).toEqual(
+      expect.arrayContaining(["C++", "STM32", "Python", "ROS2"])
+    );
+    expect(mergedRecord.recruiterNote).toContain("Strong robotics demo at booth");
   });
 });
