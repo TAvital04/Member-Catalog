@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Building2,
   Award,
@@ -16,12 +16,15 @@ import {
   ExternalLink,
   ShieldCheck,
   MapPin,
+  History,
+  Activity,
 } from "lucide-react";
 import {
   SPONSORSHIP_TIERS_GUIDE,
   CHAPTER_IMPACT_METRICS,
   SponsorshipTierDefinition,
 } from "@/data/sponsors";
+import { LiveSponsorshipMetrics } from "@/lib/sponsorshipMetrics";
 import { Badge } from "@/components/ui";
 
 interface SponsorshipProspectusProps {
@@ -34,21 +37,48 @@ export default function SponsorshipProspectus({
   onViewActivePartners,
 }: SponsorshipProspectusProps) {
   const [selectedTier, setSelectedTier] = useState<string>("Local Partner");
+  const [liveMetrics, setLiveMetrics] = useState<LiveSponsorshipMetrics | null>(null);
+  const memberCatalogUrl = process.env.NEXT_PUBLIC_MEMBER_CATALOG_URL;
+
+  useEffect(() => {
+    fetch("/api/sponsorship-metrics")
+      .then((res) => res.json())
+      .then((payload) => {
+        if (payload?.success && payload?.data) {
+          setLiveMetrics(payload.data);
+        }
+      })
+      .catch(() => {
+        // Fallback to static CHAPTER_IMPACT_METRICS
+      });
+  }, []);
+
+  const periodLabel = liveMetrics
+    ? `${liveMetrics.earliestYear} – ${liveMetrics.latestYear} Institutional Track Record`
+    : "Corporate & Local Partnership Prospectus";
 
   return (
     <div className="flex flex-col gap-10">
       {/* 1. Header & Value Proposition */}
       <div className="bg-white border border-neutral-300 rounded-3xl p-6 md:p-8 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 border border-neutral-300 text-xs font-bold text-black uppercase tracking-wider">
-            <Sparkles size={12} className="text-black" />
-            <span>2024–2025 Corporate & Local Partnership Prospectus</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 border border-neutral-300 text-xs font-bold text-black uppercase tracking-wider">
+              <Sparkles size={12} className="text-black" />
+              <span>{periodLabel}</span>
+            </div>
+            {liveMetrics && (
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">
+                <Activity size={11} />
+                <span>Live from Recorded Events</span>
+              </div>
+            )}
           </div>
           <h2 className="text-2xl md:text-3xl font-black text-black tracking-tight">
             Direct Engineering Talent Access & Hardware Impact
           </h2>
           <p className="text-sm text-neutral-600 leading-relaxed font-sans">
-            RSO USF connects corporate defense leaders, regional technology employers, and local boutique engineering firms directly with student hardware builders. We offer vetted pre-fair Resume Books, verifiable technical workshop sponsorship, and transparent hardware grant funding.
+            A persistent, multi-year corporate sponsorship platform that preserves verified workshop attendance, hardware build milestones, and recruiting pipelines across changing student leadership.
           </p>
         </div>
 
@@ -63,6 +93,18 @@ export default function SponsorshipProspectus({
               <span>Export Chapter Resume Book</span>
             </button>
           )}
+          {memberCatalogUrl && (
+            <a
+              href={memberCatalogUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white border border-neutral-300 text-black text-xs font-bold hover:bg-neutral-50 transition-colors shadow-2xs"
+            >
+              <Users size={14} />
+              <span>Open Member Catalog</span>
+              <ExternalLink size={12} />
+            </a>
+          )}
           {onViewActivePartners && (
             <button
               type="button"
@@ -76,33 +118,99 @@ export default function SponsorshipProspectus({
         </div>
       </div>
 
-      {/* 2. Verifiable Chapter Impact Numbers */}
+      {/* 2. Verifiable Chapter Impact Numbers (Live from Recorded Events & Projects) */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="p-4 rounded-2xl bg-white border border-neutral-300 shadow-2xs text-center flex flex-col justify-center">
-          <span className="text-2xl font-black text-black">{CHAPTER_IMPACT_METRICS.activeBuilders}</span>
+          <span className="text-2xl font-black text-black">
+            {liveMetrics ? liveMetrics.activeBuilders : CHAPTER_IMPACT_METRICS.activeBuilders}
+          </span>
           <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Active Builders</span>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-neutral-300 shadow-2xs text-center flex flex-col justify-center">
-          <span className="text-2xl font-black text-black">{CHAPTER_IMPACT_METRICS.hardwareGrantsFunded}</span>
-          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Grants Deployed</span>
+          <span className="text-2xl font-black text-black">
+            {liveMetrics
+              ? `$${liveMetrics.totalProjectFundingCommitted.toLocaleString()}`
+              : CHAPTER_IMPACT_METRICS.hardwareGrantsFunded}
+          </span>
+          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Project Funding</span>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-neutral-300 shadow-2xs text-center flex flex-col justify-center">
-          <span className="text-2xl font-black text-black">{CHAPTER_IMPACT_METRICS.technicalWorkshopsHeld}</span>
-          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Tech Workshops</span>
+          <span className="text-2xl font-black text-black">
+            {liveMetrics ? liveMetrics.totalEventsRecorded : CHAPTER_IMPACT_METRICS.technicalWorkshopsHeld}
+          </span>
+          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Recorded Events</span>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-neutral-300 shadow-2xs text-center flex flex-col justify-center">
-          <span className="text-2xl font-black text-black">{CHAPTER_IMPACT_METRICS.verifiedStudentAttendees}</span>
-          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Verified Attendees</span>
+          <span className="text-2xl font-black text-black">
+            {liveMetrics ? liveMetrics.totalVerifiedCheckins : CHAPTER_IMPACT_METRICS.verifiedStudentAttendees}
+          </span>
+          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Verified Check-Ins</span>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-neutral-300 shadow-2xs text-center flex flex-col justify-center">
-          <span className="text-2xl font-black text-black">{CHAPTER_IMPACT_METRICS.projectsActive}</span>
+          <span className="text-2xl font-black text-black">
+            {liveMetrics ? liveMetrics.activeAndCompletedProjects : CHAPTER_IMPACT_METRICS.projectsActive}
+          </span>
           <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Hardware Builds</span>
         </div>
         <div className="p-4 rounded-2xl bg-white border border-neutral-300 shadow-2xs text-center flex flex-col justify-center">
-          <span className="text-2xl font-black text-black">{CHAPTER_IMPACT_METRICS.averagePlacementRate}</span>
-          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">Industry Placement</span>
+          <span className="text-2xl font-black text-black">
+            {liveMetrics ? liveMetrics.activeSponsorsCount : CHAPTER_IMPACT_METRICS.averagePlacementRate}
+          </span>
+          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">
+            {liveMetrics ? "Active Sponsors" : "Industry Placement"}
+          </span>
         </div>
       </div>
+
+      {/* 2b. Multi-Year Institutional Track Record (Preserved Across Leadership Turnover) */}
+      {liveMetrics && liveMetrics.yearlyTrackRecord.length > 0 && (
+        <div className="bg-white border border-neutral-300 rounded-3xl p-6 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-neutral-200 mb-4">
+            <div className="flex items-center gap-2">
+              <History size={18} className="text-black" />
+              <div>
+                <h3 className="text-base font-black text-black">
+                  Multi-Year Institutional Track Record
+                </h3>
+                <p className="text-xs text-neutral-500">
+                  Automatically compiled from recorded chapter events and verified student check-ins across leadership terms.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {liveMetrics.yearlyTrackRecord.map((yr) => (
+              <div
+                key={yr.academicYear}
+                className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-black text-black">{yr.academicYear}</span>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white border border-neutral-300 text-neutral-700">
+                    {yr.eventCount} {yr.eventCount === 1 ? "Event" : "Events"}
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-4">
+                  <div>
+                    <div className="text-xl font-black text-black">{yr.totalAttendance}</div>
+                    <div className="text-[10px] font-bold uppercase text-neutral-500">Total Check-Ins</div>
+                  </div>
+                  <div>
+                    <div className="text-xl font-black text-black">{yr.avgAttendance}</div>
+                    <div className="text-[10px] font-bold uppercase text-neutral-500">Avg / Event</div>
+                  </div>
+                </div>
+                {yr.highlightedEvents.length > 0 && (
+                  <div className="text-[11px] text-neutral-600 border-t border-neutral-200 pt-2 truncate">
+                    Highlights: {yr.highlightedEvents.join(", ")}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 3. Sponsorship Tiers Breakdown for Big & Small Partners */}
       <div className="flex flex-col gap-5">

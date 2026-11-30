@@ -1,72 +1,41 @@
-# Member Catalog
+# RSO Catalog
 
-Welcome to the **Member Catalog** web application for **RSO USF** (University of South Florida).
-
-The Member Catalog is an interactive engineering talent directory and chapter portfolio portal featuring verified candidate profiles, project showcases, event attendance histories, and leadership engagement.
+**RSO Catalog** is a persistent chapter portal for university student organizations (RSOs)—combining **corporate sponsorship continuity**, **live recorded events & attendance**, **hardware/software build projects**, and **member portfolios** so institutional memory and sponsor ROI survive annual officer turnover.
 
 ---
 
-## 📁 Repository Structure
+## Core Capabilities
 
-```
-Member-Catalog/
-├── src/                         # Application source code
-│   ├── app/                     # Next.js App Router pages and API routes
-│   │   ├── api/                 # API handlers (members, events, projects, send-email)
-│   │   ├── events/              # Chapter events showcase page
-│   │   └── projects/            # Chapter build projects showcase page
-│   ├── components/              # UI components (directory, modals, dialogs, timeline)
-│   ├── data/                    # Domain datasets (students, events, projects, sponsors)
-│   ├── db/                      # Drizzle ORM schema, client connection, and seed data
-│   ├── hooks/                   # Custom React hooks (filters, theme, roles, dialogs)
-│   ├── lib/                     # Utilities (styles, matching, scoring, email)
-│   └── shared/                  # Shared domain types, point formulas, and validations
-├── public/                      # Static assets and SVG icons
-├── docs/                        # Technical guides, architecture docs, and data schemas
-├── __tests__/                   # Jest test suites (directory, filtering, dialogs, FERPA)
-├── package.json                 # Project dependencies & scripts
-├── next.config.ts               # Next.js configuration
-├── tsconfig.json                # TypeScript configuration
-└── README.md                    # Project overview
-```
+1. **Live Multi-Year Sponsorship Prospectus (`/sponsors`)**
+   - Automatically aggregates verified event counts, student check-ins, project funding, and academic-year-over-year track records via `GET /api/sponsorship-metrics`.
+   - Eliminates rebuilding sponsor decks from scratch when new officers take over.
+   - Connects directly to [Member Catalog](../Member-Catalog/README.md) via `NEXT_PUBLIC_MEMBER_CATALOG_URL` for career fair recruiting and Resume Books.
+
+2. **Recorded Events & Automatic Check-In (`/events`, `POST /api/events/checkin`)**
+   - Tracks technical workshops, corporate tech talks, and hackathons with verified `eventAttendees` rosters that feed live sponsorship metrics.
+
+3. **Chapter Build Projects (`/projects`)**
+   - Showcases active and completed hardware/software builds with milestones, tooling, participant rosters, and project-level sponsorship tiers (`sponsorshipInfo`).
+
+4. **Candidate Directory & FERPA Controls (`/`)**
+   - Multi-role experience (`Standard Member`, `Sponsor Recruiter`, `RSO Leadership`) with 34 CFR Part 99 consent auditing (`studentConsents`).
 
 ---
 
-## 🛠️ Quick Start
-
-### Prerequisites
-- Node.js >= 18
-- `pnpm` (recommended), `npm`, or `yarn`
-
-### Setup
+## Quick Start
 
 ```bash
 # Install dependencies
 pnpm install
-```
 
-### Development & Commands
-
-```bash
 # Start local development server (port 3001)
 pnpm dev
 
-# Build the production bundle
-pnpm build
-
-# Run all test suites
-pnpm test
-
-# Seed database with sample candidate records
+# Push Drizzle schema & seed sample data
+pnpm db:push
 pnpm db:seed
+
+# Typecheck & run tests
+pnpm typecheck
+pnpm test
 ```
-
----
-
-## 🛡️ Architecture & Key Features
-
-- **Next.js 16 + React 19**: Modern React Server & Client Components.
-- **Tailwind CSS 4**: Modern fluid design system.
-- **PostgreSQL & Drizzle ORM**: Integrated data models with Neon serverless and local Postgres support.
-- **FERPA Compliance**: 34 CFR Part 99 privacy shielding for student academic records.
-- **Multi-Role Experience**: Seamless switching between Standard Member, Sponsor Recruiter, and Administrator views.
