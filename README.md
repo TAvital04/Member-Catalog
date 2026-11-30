@@ -124,8 +124,16 @@ Open [http://localhost:3001](http://localhost:3001) to view the Career Fair Memb
 # Install dependencies
 pnpm install
 
-# Run local development server
+# Start local development server (port 3001)
 pnpm dev
+
+# Push Drizzle schema & seed sample data
+pnpm db:push
+pnpm db:seed
+
+# Typecheck & run tests
+pnpm typecheck
+pnpm test
 ```
 
 Open [http://localhost:3001](http://localhost:3001) to view the Career Fair Member Catalog.
