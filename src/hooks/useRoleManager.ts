@@ -20,7 +20,7 @@ const ROLE_STORAGE_KEY = "rso-role";
 const SESSION_STORAGE_KEY = "rso-auth-session";
 const AUTH_CHANGE_EVENT = "rso-auth-change";
 
-export function useRoleManager(defaultRole: UserRole = "standard") {
+export function useRoleManager(defaultRole: UserRole = "sponsor") {
   const [role, setRoleState] = useState<UserRole>(defaultRole);
   const [session, setSessionState] = useState<AuthSession | null>(null);
 

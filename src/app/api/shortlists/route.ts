@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { ShortlistedCandidate } from "@/types/shortlist";
+import { db, recruiterShortlists } from "@/db";
+import { and, desc, eq } from "drizzle-orm";
 
-// In-memory fallback and server store for candidate shortlists
+// In-memory fallback store when PostgreSQL is unavailable
 let fallbackShortlists: ShortlistedCandidate[] = [];
 
 export async function GET(request: Request) {
@@ -9,16 +11,39 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const recruiterId = searchParams.get("recruiterId")?.trim().toLowerCase();
 
-    let filtered = [...fallbackShortlists];
-    if (recruiterId) {
-      filtered = filtered.filter((r) => r.recruiterId?.toLowerCase() === recruiterId);
-    }
+    try {
+      const rows = recruiterId
+        ? await db
+            .select()
+            .from(recruiterShortlists)
+            .where(eq(recruiterShortlists.recruiterId, recruiterId))
+            .orderBy(desc(recruiterShortlists.savedAt))
+        : await db
+            .select()
+            .from(recruiterShortlists)
+            .orderBy(desc(recruiterShortlists.savedAt));
 
-    return NextResponse.json({
-      success: true,
-      source: "store",
-      data: filtered,
-    });
+      const data: ShortlistedCandidate[] = rows.map((r) => ({
+        candidateId: r.candidateId,
+        candidateName: r.candidateName,
+        candidateEmail: r.candidateEmail,
+        candidateMajor: r.candidateMajor,
+        gradDate: r.gradDate,
+        listName: r.listName,
+        notes: r.notes,
+        tags: r.tags || [],
+        recruiterId: r.recruiterId,
+        savedAt: r.savedAt.toISOString(),
+      }));
+
+      return NextResponse.json({ success: true, source: "database", data });
+    } catch {
+      let filtered = [...fallbackShortlists];
+      if (recruiterId) {
+        filtered = filtered.filter((r) => r.recruiterId?.toLowerCase() === recruiterId);
+      }
+      return NextResponse.json({ success: true, source: "store", data: filtered });
+    }
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err.message || "Failed to load shortlists" },
@@ -49,6 +74,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const normalizedRecruiterId = String(recruiterId || "default").toLowerCase();
     const newCandidate: ShortlistedCandidate = {
       candidateId,
       candidateName: candidateName || "Candidate",
@@ -59,13 +85,44 @@ export async function POST(request: Request) {
       listName,
       notes,
       tags,
-      recruiterId: (recruiterId || "default").toLowerCase(),
+      recruiterId: normalizedRecruiterId,
     };
+
+    try {
+      await db
+        .insert(recruiterShortlists)
+        .values({
+          recruiterId: normalizedRecruiterId,
+          candidateId: String(candidateId),
+          candidateName: newCandidate.candidateName,
+          candidateEmail: newCandidate.candidateEmail,
+          candidateMajor: newCandidate.candidateMajor,
+          gradDate: newCandidate.gradDate,
+          listName: newCandidate.listName,
+          notes: newCandidate.notes,
+          tags: Array.isArray(tags) ? tags : [],
+        })
+        .onConflictDoUpdate({
+          target: [recruiterShortlists.recruiterId, recruiterShortlists.candidateId],
+          set: {
+            candidateName: newCandidate.candidateName,
+            candidateEmail: newCandidate.candidateEmail,
+            candidateMajor: newCandidate.candidateMajor,
+            gradDate: newCandidate.gradDate,
+            listName: newCandidate.listName,
+            notes: newCandidate.notes,
+            tags: Array.isArray(tags) ? tags : [],
+            savedAt: new Date(),
+          },
+        });
+    } catch {
+      // Fallback to in-memory store when DB is unavailable
+    }
 
     const existingIdx = fallbackShortlists.findIndex(
       (c) =>
         c.candidateId.toLowerCase() === candidateId.toLowerCase() &&
-        c.recruiterId?.toLowerCase() === (recruiterId || "default").toLowerCase()
+        c.recruiterId?.toLowerCase() === normalizedRecruiterId
     );
 
     if (existingIdx >= 0) {
@@ -100,11 +157,26 @@ export async function DELETE(request: Request) {
       );
     }
 
+    const normalizedRecruiterId = recruiterId.toLowerCase();
+
+    try {
+      await db
+        .delete(recruiterShortlists)
+        .where(
+          and(
+            eq(recruiterShortlists.recruiterId, normalizedRecruiterId),
+            eq(recruiterShortlists.candidateId, candidateId)
+          )
+        );
+    } catch {
+      // Fallback to in-memory store when DB is unavailable
+    }
+
     fallbackShortlists = fallbackShortlists.filter(
       (c) =>
         !(
           c.candidateId.toLowerCase() === candidateId.toLowerCase() &&
-          c.recruiterId?.toLowerCase() === recruiterId.toLowerCase()
+          c.recruiterId?.toLowerCase() === normalizedRecruiterId
         )
     );
 

@@ -1,675 +1,271 @@
 "use client";
 
-/**
- * @file page.tsx — RSO USF Corporate Sponsors & Industry Initiatives Page
- * @description Dedicated partner catalog showcasing corporate sponsors, sponsored build projects,
- * technical workshops, corporate job postings, engineering skills, and interacting student members.
- */
-
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Building2, Plus, Shield, Users, Lock, BookOpen } from "lucide-react";
 import DirectoryNavbar from "@/components/directory/DirectoryNavbar";
-import DirectoryStatsHeader from "@/components/directory/DirectoryStatsHeader";
-import { useThemeManager } from "@/hooks/useThemeManager";
-import { useRoleManager } from "@/hooks/useRoleManager";
-import { useStudentData } from "@/hooks/useStudentData";
+import { CHAPTER_CONFIG } from "@/config/chapter";
 import {
-  ChapterSponsor,
-  CURRENT_CHAPTER_SPONSORS,
-  getSponsorRelatedData,
-} from "@/data/sponsors";
-import { IEEEProject, SAMPLE_IEEE_PROJECTS } from "@/data/projects";
-import { IEEEEvent, SAMPLE_IEEE_EVENTS } from "@/data/events";
-import { Student } from "@/data/students";
-import SponsorCard from "@/components/sponsors/SponsorCard";
-import SponsorDetailView from "@/components/sponsors/SponsorDetailView";
-import SponsorEngagementStats from "@/components/sponsors/SponsorEngagementStats";
-import LeadershipSponsorForm from "@/components/forms/LeadershipSponsorForm";
-import SponsorInitiativeForm from "@/components/forms/SponsorInitiativeForm";
-import SponsorInitiativesBanner from "@/components/sponsors/SponsorInitiativesBanner";
-import SponsorshipProspectus from "@/components/sponsors/SponsorshipProspectus";
-import SearchInput from "@/components/common/SearchInput";
-import FilterPills from "@/components/common/FilterPills";
-import EmptyState from "@/components/common/EmptyState";
-import ToastNotification from "@/components/dialogs/ToastNotification";
-import PortfolioModal from "@/components/modal/PortfolioModal";
-import ProjectModal from "@/components/modal/project/ProjectModal";
-import EventModal from "@/components/modal/event/EventModal";
-import ResumeBookModal from "@/components/modal/ResumeBookModal";
-import ResumeBookViewer from "@/components/resumebook/ResumeBookViewer";
-import { ResumeBookOptions } from "@/types/resumeBook";
-import { compileResumeBookCandidates } from "@/lib/resumeBook";
-import { useRecruiterShortlist } from "@/hooks/useRecruiterShortlist";
-import { ProjectTabType } from "@/components/modal/project/ProjectTabNavigation";
-import { getStudentSlug, findStudentBySlugOrId } from "@/lib/studentSlug";
+  ArrowLeft,
+  Copy,
+  Check,
+  Plus,
+  Trash2,
+  Eye,
+  Share2,
+} from "lucide-react";
 
-function SponsorsPageContent() {
-  const { theme, toggleTheme } = useThemeManager();
-  const { role, session, handleRoleChange, isAdmin, isStudent, isSponsor } = useRoleManager();
-  const isPremium = isAdmin || isSponsor || isStudent;
-  const { students } = useStudentData(role);
-
-  const searchParams = useSearchParams();
-  const sponsorParam = searchParams.get("sponsor") || searchParams.get("company");
-  const memberParam = searchParams.get("member") || searchParams.get("student");
-  const viewParam = searchParams.get("view");
-  const tabParam = searchParams.get("tab");
-  const tierParam = searchParams.get("tier");
-  const qParam = searchParams.get("q") || searchParams.get("search");
-  const myParam = searchParams.get("my");
-
-  const [sponsorsList, setSponsorsList] = useState<ChapterSponsor[]>(CURRENT_CHAPTER_SPONSORS);
-  const [selectedSponsorId, setSelectedSponsorId] = useState<string | null>(sponsorParam);
-  const [hasExplicitlyChosenAll, setHasExplicitlyChosenAll] = useState<boolean>(viewParam === "all");
-  const [pageView, setPageView] = useState<"prospectus" | "catalog">(
-    tabParam === "catalog" || sponsorParam ? "catalog" : "prospectus"
-  );
-  const [selectedTier, setSelectedTier] = useState<string>(() => tierParam || "All");
-  const [searchQuery, setSearchQuery] = useState<string>(() => qParam || "");
-  const [isSponsorFormOpen, setIsSponsorFormOpen] = useState(false);
-  const [isInitiativeFormOpen, setIsInitiativeFormOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [isResumeBookModalOpen, setIsResumeBookModalOpen] = useState(false);
-  const [isViewerOpen, setIsViewerOpen] = useState(false);
-  const [activeResumeBookOptions, setActiveResumeBookOptions] = useState<ResumeBookOptions | null>(null);
-
-  const recruiterKey = session?.sponsorId || session?.organization || session?.email || "sponsor";
-  const shortlist = useRecruiterShortlist(recruiterKey);
-
-  const [onlyMySponsors, setOnlyMySponsors] = useState(() => myParam === "true");
-
-  const updateSponsorUrl = (updates: Record<string, string | null | undefined>) => {
-    const url = new URL(window.location.href);
-    Object.entries(updates).forEach(([key, val]) => {
-      if (val === null || val === undefined || val === "") {
-        url.searchParams.delete(key);
-      } else {
-        url.searchParams.set(key, val);
-      }
-    });
-    window.history.pushState(null, "", url.pathname + (url.search ? url.search : ""));
-  };
-
-  const handleTierChange = (t: string) => {
-    setSelectedTier(t);
-    updateSponsorUrl({ tier: t !== "All" ? t : null });
-  };
-
-  const handleSearchChange = (q: string) => {
-    setSearchQuery(q);
-    updateSponsorUrl({ q: q.trim() ? q : null, search: null });
-  };
-
-  const handleToggleMySponsors = (val: boolean) => {
-    setOnlyMySponsors(val);
-    updateSponsorUrl({ my: val ? "true" : null });
-  };
-
-  // Match active student profile from authenticated session
-  const loggedInStudent = useMemo(() => {
-    if (!isStudent || students.length === 0) return null;
-    const targetId = session?.studentId?.toLowerCase();
-    const targetEmail = session?.email?.toLowerCase();
-    const targetName = session?.displayName?.toLowerCase();
-
-    return (
-      students.find((s) => {
-        if (targetId && s.id.toLowerCase() === targetId) return true;
-        if (targetEmail && s.email.toLowerCase() === targetEmail) return true;
-        if (targetName && s.name.toLowerCase() === targetName) return true;
-        return false;
-      }) || students[0]
-    );
-  }, [isStudent, session, students]);
-
-  const studentSponsorIds = useMemo(() => {
-    if (!isStudent || !loggedInStudent) return new Set<string>();
-    const ids = new Set<string>();
-    const studentProjs = (loggedInStudent.projects || []).map((p) => (p.name || "").toLowerCase());
-    const studentEvents = (loggedInStudent.events || []).map((e) => (e.title || "").toLowerCase());
-
-    sponsorsList.forEach((sp) => {
-      const hasProj = sp.sponsoredProjectSlugs.some((slug) =>
-        studentProjs.some((tp) => tp.includes("micromouse") || tp.includes("rover") || tp.includes("drone") || slug.includes(tp))
-      );
-      const hasEvt = sp.sponsoredEventSlugs.some((slug) =>
-        studentEvents.some((te) => te.includes("radar") || te.includes("power") || slug.includes(te))
-      );
-      if (hasProj || hasEvt || sp.id === "lockheed-martin") {
-        ids.add(sp.id);
-      }
-    });
-    return ids;
-  }, [isStudent, loggedInStudent, sponsorsList]);
-
-  // Modals inspection state
-  const [inspectedStudent, setInspectedStudent] = useState<Student | null>(null);
-  const [inspectedProject, setInspectedProject] = useState<IEEEProject | null>(null);
-  const [projectTab, setProjectTab] = useState<ProjectTabType>("overview");
-  const [inspectedEvent, setInspectedEvent] = useState<IEEEEvent | null>(null);
-
-  // Identify the logged-in sponsor entity if authenticated as sponsor
-  const userSponsor = useMemo(() => {
-    if (role !== "sponsor") return null;
-
-    const sponsorId = session?.sponsorId?.toLowerCase();
-    const org = session?.organization?.toLowerCase().trim();
-    const email = session?.email?.toLowerCase().trim();
-
-    return (
-      sponsorsList.find((s) => {
-        if (sponsorId && s.id.toLowerCase() === sponsorId) return true;
-        if (org && (s.name.toLowerCase() === org || s.id.toLowerCase() === org)) return true;
-        if (org && (s.name.toLowerCase().includes(org) || org.includes(s.name.toLowerCase()))) return true;
-        if (email) {
-          const domain = email.split("@")[1];
-          if (domain && s.website.toLowerCase().includes(domain.split(".")[0])) return true;
-        }
-        return false;
-      }) || sponsorsList[0] || null
-    );
-  }, [role, session, sponsorsList]);
-
-  // Fetch sponsors from /api/sponsors on mount
-  useEffect(() => {
-    async function loadSponsors() {
-      if (!isPremium) return;
-      try {
-        const res = await fetch("/api/sponsors");
-        if (res.ok && res.headers.get("content-type")?.includes("application/json")) {
-          const json = await res.json();
-          if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-            setSponsorsList(json.data);
-          }
-        }
-      } catch {
-        // Keep CURRENT_CHAPTER_SPONSORS fallback
-      }
-    }
-    loadSponsors();
-  }, [isPremium]);
-
-  // Sync URL search param with selected sponsor
-  useEffect(() => {
-    if (viewParam === "all") {
-      setHasExplicitlyChosenAll(true);
-      setSelectedSponsorId(null);
-    } else if (sponsorParam) {
-      setSelectedSponsorId(sponsorParam);
-      setHasExplicitlyChosenAll(false);
-    }
-  }, [sponsorParam, viewParam]);
-
-  // Sync member profile with URL search param
-  useEffect(() => {
-    if (students.length === 0 || !memberParam) {
-      if (!memberParam) setInspectedStudent(null);
-      return;
-    }
-    const match = findStudentBySlugOrId(students, memberParam);
-    if (match) {
-      setInspectedStudent(match);
-    }
-  }, [students, memberParam]);
-
-  // When role === "sponsor", default to userSponsor's page unless user explicitly chose to see all sponsors
-  const effectiveSponsorId = useMemo(() => {
-    if (hasExplicitlyChosenAll) return null;
-    if (selectedSponsorId) return selectedSponsorId;
-    if (role === "sponsor" && userSponsor) {
-      return userSponsor.id;
-    }
-    return null;
-  }, [hasExplicitlyChosenAll, selectedSponsorId, role, userSponsor]);
-
-  const tiers = ["All", "Platinum", "Gold", "Silver", "Local Partner"];
-
-  // Filter sponsors by search, tier, and member interaction
-  const filteredSponsors = useMemo(() => {
-    return sponsorsList.filter((s) => {
-      if (isStudent && onlyMySponsors) {
-        if (!studentSponsorIds.has(s.id)) {
-          return false;
-        }
-      }
-      if (selectedTier !== "All" && s.tier !== selectedTier) {
-        return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesName = s.name.toLowerCase().includes(q);
-        const matchesTagline = s.tagline.toLowerCase().includes(q);
-        const matchesDesc = s.description.toLowerCase().includes(q);
-        const matchesFocus = s.primaryFocus.some((f) => f.toLowerCase().includes(q));
-        const matchesSkills = s.keySkills.some((sk) => sk.toLowerCase().includes(q));
-        if (!matchesName && !matchesTagline && !matchesDesc && !matchesFocus && !matchesSkills) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [sponsorsList, selectedTier, searchQuery, isStudent, onlyMySponsors, studentSponsorIds]);
-
-  const activeSponsor = useMemo(() => {
-    if (!effectiveSponsorId) return null;
-    return (
-      sponsorsList.find(
-        (s) =>
-          s.id.toLowerCase() === effectiveSponsorId.toLowerCase() ||
-          s.name.toLowerCase() === effectiveSponsorId.toLowerCase()
-      ) || null
-    );
-  }, [sponsorsList, effectiveSponsorId]);
-
-  const activeSponsorRelations = useMemo(() => {
-    if (!activeSponsor) return null;
-    return getSponsorRelatedData(
-      activeSponsor,
-      SAMPLE_IEEE_PROJECTS,
-      SAMPLE_IEEE_EVENTS,
-      undefined,
-      undefined,
-      students
-    );
-  }, [activeSponsor, students]);
-
-  const aggregateInteractions = useMemo(() => {
-    return filteredSponsors.flatMap((sponsor) => {
-      const details = getSponsorRelatedData(
-        sponsor,
-        SAMPLE_IEEE_PROJECTS,
-        SAMPLE_IEEE_EVENTS,
-        undefined,
-        undefined,
-        students
-      );
-      return details.interactions;
-    });
-  }, [filteredSponsors, students]);
-
-  const handleSelectSponsor = (sponsor: ChapterSponsor) => {
-    setSelectedSponsorId(sponsor.id);
-    setHasExplicitlyChosenAll(false);
-    setPageView("catalog");
-    const url = new URL(window.location.href);
-    url.searchParams.set("sponsor", sponsor.id);
-    url.searchParams.delete("view");
-    url.searchParams.delete("company");
-    window.history.pushState(null, "", url.pathname + url.search);
-  };
-
-  const handleBackToAll = () => {
-    setSelectedSponsorId(null);
-    setHasExplicitlyChosenAll(true);
-    setPageView("catalog");
-    const url = new URL(window.location.href);
-    url.searchParams.delete("sponsor");
-    url.searchParams.delete("company");
-    url.searchParams.set("view", "all");
-    window.history.pushState(null, "", url.pathname + url.search);
-  };
-
-  const handleGoToMyHub = () => {
-    if (!userSponsor) return;
-    setSelectedSponsorId(userSponsor.id);
-    setHasExplicitlyChosenAll(false);
-    setPageView("catalog");
-    const url = new URL(window.location.href);
-    url.searchParams.set("sponsor", userSponsor.id);
-    url.searchParams.delete("view");
-    url.searchParams.delete("company");
-    window.history.pushState(null, "", url.pathname + url.search);
-  };
-
-  const handleSponsorCreated = (newSponsor: ChapterSponsor) => {
-    setSponsorsList((prev) => {
-      const filtered = prev.filter((s) => s.id !== newSponsor.id);
-      return [newSponsor, ...filtered];
-    });
-    setToastMessage(`Onboarded ${newSponsor.name} and provisioned Sponsor login (${newSponsor.contactEmail})`);
-    setTimeout(() => setToastMessage(null), 4500);
-  };
-
-  return (
-    <div className="page-wrapper font-sans transition-colors duration-200">
-      {/* Primary Top Navigation */}
-      <DirectoryNavbar
-        role={role}
-        theme={theme}
-        toggleTheme={toggleTheme}
-        handleRoleChange={handleRoleChange}
-      />
-
-      {/* Directory Page Header */}
-      <DirectoryStatsHeader
-        title={
-          role === "sponsor" && activeSponsor && activeSponsor.id === userSponsor?.id
-            ? `${activeSponsor.name} Partner Portal`
-            : "Corporate Sponsors & Industry Initiatives"
-        }
-        description={
-          role === "sponsor" && activeSponsor && activeSponsor.id === userSponsor?.id
-            ? `Welcome, ${session?.displayName || activeSponsor.name}. Review your sponsored build projects, technical workshops, and student interactions.`
-            : "Explore active corporate partners supporting RSO USF build projects, technical workshops, equipment grants, recruiting pipelines, and member engagement."
-        }
-      >
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* View Mode Toggle: Prospectus vs Catalog */}
-          <div className="inline-flex p-0.5 rounded-xl bg-neutral-100 border border-neutral-200 text-xs font-bold shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSponsorId(null);
-                setPageView("prospectus");
-                updateSponsorUrl({ tab: "prospectus", sponsor: null, company: null });
-              }}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                pageView === "prospectus" && !activeSponsor
-                  ? "bg-white text-black shadow-2xs font-black"
-                  : "text-neutral-500 hover:text-black font-semibold"
-              }`}
-            >
-              Prospectus & Impact
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPageView("catalog");
-                updateSponsorUrl({ tab: "catalog" });
-              }}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                pageView === "catalog" || activeSponsor
-                  ? "bg-white text-black shadow-2xs font-black"
-                  : "text-neutral-500 hover:text-black font-semibold"
-              }`}
-            >
-              Partners Catalog
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsResumeBookModalOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black text-white text-xs font-bold hover:bg-neutral-800 transition-colors shadow-2xs cursor-pointer shrink-0"
-          >
-            <BookOpen size={13} className="text-white" />
-            <span>Export Resume Book</span>
-          </button>
-
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setIsSponsorFormOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-neutral-300 text-black hover:bg-neutral-50 font-bold text-xs cursor-pointer shrink-0 shadow-2xs"
-            >
-              <Plus size={14} />
-              <span>Onboard Partner</span>
-            </button>
-          )}
-        </div>
-      </DirectoryStatsHeader>
-
-      <main className="max-w-7xl w-full mx-auto px-4 pb-8 flex flex-col gap-6">
-        {pageView === "prospectus" && !activeSponsor ? (
-          <SponsorshipProspectus
-            onOpenResumeBook={() => setIsResumeBookModalOpen(true)}
-            onViewActivePartners={() => {
-              setPageView("catalog");
-              updateSponsorUrl({ tab: "catalog" });
-            }}
-          />
-        ) : (
-          <>
-            {/* If a sponsor is selected, display their comprehensive Hub */}
-            {activeSponsor && activeSponsorRelations ? (
-              <SponsorDetailView
-                relations={activeSponsorRelations}
-                onBack={handleBackToAll}
-                onSelectStudent={(student) => {
-                  setInspectedProject(null);
-                  setInspectedEvent(null);
-                  setInspectedStudent(student);
-                }}
-                onSelectProject={(project, tab) => {
-                  setInspectedStudent(null);
-                  setInspectedEvent(null);
-                  setInspectedProject(project);
-                  setProjectTab(tab || "overview");
-                }}
-                onSelectEvent={(event) => {
-                  setInspectedStudent(null);
-                  setInspectedProject(null);
-                  setInspectedEvent(event);
-                }}
-                role={role as any}
-                onRequestInitiative={role === "sponsor" ? () => setIsInitiativeFormOpen(true) : undefined}
-              />
-            ) : (
-              /* Catalog View: Search, Filter Pills & Sponsor Cards */
-              <div className="flex flex-col gap-6">
-                {/* Wide Open Banner Introducing Initiative Creation & Services (Only visible to Sponsors) */}
-                {role === "sponsor" && (
-                  <SponsorInitiativesBanner
-                    onRequestInitiative={() => setIsInitiativeFormOpen(true)}
-                    sponsorName={userSponsor?.name}
-                    isLoggedInSponsor={true}
-                  />
-                )}
-
-                {/* Fast-return to My Hub alert when viewing All Sponsors */}
-                {role === "sponsor" && userSponsor && (
-                  <div className="p-3.5 rounded-xl bg-neutral-100 border border-neutral-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
-                    <div className="flex items-center gap-2.5">
-                      <Building2 size={16} className="text-black shrink-0" />
-                      <span className="text-neutral-800">
-                        Browsing the directory as <strong className="text-black font-bold">{userSponsor.name}</strong>.
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleGoToMyHub}
-                      className="px-3.5 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-white font-bold text-xs cursor-pointer self-start sm:self-auto transition-all shadow-2xs"
-                    >
-                      Return to My Partner Hub &rarr;
-                    </button>
-                  </div>
-                )}
-
-                {/* Controls Bar */}
-                <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                  <SearchInput
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    placeholder="Search sponsors by name, technology, or focus..."
-                    className="w-full sm:max-w-md"
-                    ariaLabel="Search corporate sponsors"
-                  />
-
-                  <FilterPills
-                    options={tiers}
-                    selected={selectedTier}
-                    onSelect={handleTierChange}
-                    ariaLabel="Filter sponsors by tier"
-                  />
-                </section>
-
-                {/* Aggregate Interacting Student & Talent Statistics */}
-                <SponsorEngagementStats interactions={aggregateInteractions} />
-
-                {/* Results Grid */}
-                {filteredSponsors.length === 0 ? (
-                  <EmptyState
-                    icon={<Building2 size={32} />}
-                    headline="No corporate sponsors found"
-                    subtext="No partners matched your search query or tier filters. Try adjusting your search criteria."
-                    actionLabel="Reset Filters"
-                    onAction={() => {
-                      setSearchQuery("");
-                      setSelectedTier("All");
-                      updateSponsorUrl({ q: null, search: null, tier: null });
-                    }}
-                  />
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {filteredSponsors.map((sponsor) => {
-                      const details = getSponsorRelatedData(
-                        sponsor,
-                        SAMPLE_IEEE_PROJECTS,
-                        SAMPLE_IEEE_EVENTS,
-                        undefined,
-                        undefined,
-                        students
-                      );
-                      return (
-                        <SponsorCard
-                          key={sponsor.id}
-                          sponsor={sponsor}
-                          projectCount={details.projects.length}
-                          eventCount={details.events.length}
-                          jobCount={0}
-                          interactionCount={details.interactions.length}
-                          onSelect={handleSelectSponsor}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </main>
-
-      {/* MODALS */}
-      {/* RSO Leadership Form 1: Onboard Chapter Sponsor Modal */}
-      {isSponsorFormOpen && (
-        <LeadershipSponsorForm
-          role={role}
-          onClose={() => setIsSponsorFormOpen(false)}
-          onSponsorCreated={handleSponsorCreated}
-        />
-      )}
-
-      {/* Sponsor Form 5: Request Chapter Initiative Modal */}
-      {isInitiativeFormOpen && (
-        <SponsorInitiativeForm
-          sponsor={activeSponsor || userSponsor || sponsorsList[0]}
-          role={role}
-          defaultEmail={session?.email}
-          onClose={() => setIsInitiativeFormOpen(false)}
-          onInitiativeRequested={(inquiryTitle) => {
-            setToastMessage(`Initiative proposal "${inquiryTitle}" sent to RSO Leadership (leadership@rsousf.org)`);
-            setTimeout(() => setToastMessage(null), 5000);
-          }}
-        />
-      )}
-
-      {/* Student Portfolio Modal */}
-      {inspectedStudent && (
-        <PortfolioModal
-          student={inspectedStudent}
-          onClose={() => {
-            setInspectedStudent(null);
-            updateSponsorUrl({ member: null, student: null });
-          }}
-          adminMode={isAdmin}
-          role={role}
-          allStudents={students}
-        />
-      )}
-
-      {/* Project Modal */}
-      {inspectedProject && (
-        <ProjectModal
-          project={inspectedProject}
-          students={students}
-          role={role}
-          initialTab={projectTab}
-          onClose={() => setInspectedProject(null)}
-          onSelectMember={(memberId) => {
-            const match = findStudentBySlugOrId(students, memberId);
-            if (match) {
-              setInspectedProject(null);
-              setInspectedStudent(match);
-              updateSponsorUrl({ member: getStudentSlug(match) });
-            }
-          }}
-        />
-      )}
-
-      {/* Event Modal */}
-      {inspectedEvent && (
-        <EventModal
-          event={inspectedEvent}
-          role={role}
-          onClose={() => setInspectedEvent(null)}
-          students={students}
-          onSelectMember={(memberId) => {
-            const match = findStudentBySlugOrId(students, memberId);
-            if (match) {
-              setInspectedEvent(null);
-              setInspectedStudent(match);
-              updateSponsorUrl({ member: getStudentSlug(match) });
-            }
-          }}
-        />
-      )}
-
-      {/* Resume Book Modal */}
-      {isResumeBookModalOpen && (
-        <ResumeBookModal
-          isOpen={isResumeBookModalOpen}
-          onClose={() => setIsResumeBookModalOpen(false)}
-          filteredStudents={students}
-          allStudents={students}
-          shortlistedCandidates={shortlist.shortlistedCandidates}
-          initialScope="all"
-          sponsorName={activeSponsor?.name || userSponsor?.name || "Corporate & Local Partners"}
-          onOpenViewer={(options) => {
-            setActiveResumeBookOptions(options);
-            setIsViewerOpen(true);
-          }}
-        />
-      )}
-
-      {/* Full-Page Print Resume Book Viewer */}
-      {isViewerOpen && activeResumeBookOptions && (
-        <ResumeBookViewer
-          options={activeResumeBookOptions}
-          candidates={compileResumeBookCandidates(
-            activeResumeBookOptions.sourceScope === "shortlist"
-              ? students.filter((s) => shortlist.isShortlisted(s.id))
-              : students,
-            activeResumeBookOptions,
-            Object.fromEntries(
-              shortlist.shortlistedCandidates.map((c) => [
-                c.candidateId.toLowerCase(),
-                { notes: c.notes, tags: c.tags },
-              ])
-            )
-          )}
-          onClose={() => setIsViewerOpen(false)}
-        />
-      )}
-
-      {/* Toast Feedback */}
-      <ToastNotification toastMessage={toastMessage} />
-    </div>
-  );
+interface SponsorLinkItem {
+  id: string;
+  token: string;
+  sponsorName: string;
+  tier: string;
+  fairLabel: string;
+  viewCount: number;
+  active: boolean;
+  lastViewedAt: string | null;
+  createdAt: string;
 }
 
-export default function SponsorsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center text-xs text-slate-400">
-          Loading RSO USF Corporate Sponsors Hub...
-        </div>
+export default function SponsorLinksPage() {
+  const [links, setLinks] = useState<SponsorLinkItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [sponsorName, setSponsorName] = useState("");
+  const [tier, setTier] = useState("Gold");
+  const [fairLabel, setFairLabel] = useState("Fall Career Fair");
+  const [isCreating, setIsCreating] = useState(false);
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadLinks = async () => {
+    try {
+      const res = await fetch("/api/sponsor-links");
+      const payload = await res.json();
+      if (payload.success && Array.isArray(payload.data)) {
+        setLinks(payload.data);
       }
-    >
-      <SponsorsPageContent />
-    </Suspense>
+    } catch {
+      // Ignore fetch errors
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadLinks();
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setIsCreating(true);
+    try {
+      const res = await fetch("/api/sponsor-links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sponsorName, tier, fairLabel }),
+      });
+      const payload = await res.json();
+      if (!res.ok || !payload.success) {
+        setError(payload.error || "Failed to create sponsor link.");
+        return;
+      }
+      setLinks((prev) => [payload.data, ...prev]);
+      setSponsorName("");
+    } catch {
+      setError("Network error creating sponsor link.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleCopy = async (token: string) => {
+    const url =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/?sponsor=${encodeURIComponent(token)}`
+        : `/?sponsor=${encodeURIComponent(token)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedToken(token);
+      setTimeout(() => setCopiedToken(null), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const handleDelete = async (token: string) => {
+    try {
+      await fetch(`/api/sponsor-links?token=${encodeURIComponent(token)}`, {
+        method: "DELETE",
+      });
+      setLinks((prev) => prev.filter((l) => l.token !== token));
+    } catch {
+      // Ignore
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-neutral-50 flex flex-col">
+      <DirectoryNavbar />
+
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600 hover:text-black transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Back to Candidate Directory
+          </Link>
+        </div>
+
+        <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-2xs">
+          <div className="flex items-center gap-2 mb-1">
+            <Share2 size={18} className="text-black" />
+            <h1 className="text-xl font-black text-black tracking-tight">
+              Sponsor Share Links &amp; Analytics
+            </h1>
+          </div>
+          <p className="text-xs text-neutral-600 mb-5">
+            Generate dedicated {CHAPTER_CONFIG.shortName} links for visiting corporate sponsors.
+            Each link gives recruiters their own isolated shortlist and tracks engagement.
+          </p>
+
+          {error && (
+            <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+              {error}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleCreate}
+            className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+          >
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-black mb-1">
+                Sponsor / Company Name
+              </label>
+              <input
+                type="text"
+                required
+                value={sponsorName}
+                onChange={(e) => setSponsorName(e.target.value)}
+                placeholder="e.g., Lockheed Martin"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 focus:outline-none focus:border-black bg-white text-black"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-black mb-1">
+                Tier
+              </label>
+              <select
+                value={tier}
+                onChange={(e) => setTier(e.target.value)}
+                className="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 focus:outline-none focus:border-black bg-white text-black"
+              >
+                <option value="Platinum">Platinum</option>
+                <option value="Gold">Gold</option>
+                <option value="Silver">Silver</option>
+                <option value="Partner">Partner</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isCreating}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold bg-black text-white hover:bg-neutral-800 disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <Plus size={15} />
+              {isCreating ? "Creating..." : "Create Link"}
+            </button>
+
+            <div className="sm:col-span-4">
+              <label className="block text-xs font-bold text-black mb-1">
+                Career Fair / Event Label
+              </label>
+              <input
+                type="text"
+                value={fairLabel}
+                onChange={(e) => setFairLabel(e.target.value)}
+                placeholder="Fall 2026 Engineering Career Fair"
+                className="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 focus:outline-none focus:border-black bg-white text-black"
+              />
+            </div>
+          </form>
+        </div>
+
+        <div className="bg-white border border-neutral-200 rounded-2xl p-6 shadow-2xs">
+          <h2 className="text-sm font-black text-black uppercase tracking-wider mb-4">
+            Active Sponsor Links ({links.length})
+          </h2>
+
+          {isLoading ? (
+            <p className="text-xs text-neutral-500">Loading sponsor links...</p>
+          ) : links.length === 0 ? (
+            <p className="text-xs text-neutral-500">
+              No sponsor links created yet. Create one above to share with a visiting recruiter.
+            </p>
+          ) : (
+            <div className="divide-y divide-neutral-200">
+              {links.map((item) => (
+                <div
+                  key={item.token}
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-black">
+                        {item.sponsorName}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700 border border-neutral-300">
+                        {item.tier}
+                      </span>
+                      <span className="text-[11px] text-neutral-500">
+                        {item.fairLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 mt-1 text-[11px] text-neutral-500">
+                      <span className="inline-flex items-center gap-1 font-semibold text-neutral-700">
+                        <Eye size={12} />
+                        {item.viewCount} {item.viewCount === 1 ? "view" : "views"}
+                      </span>
+                      <span>
+                        Last viewed:{" "}
+                        {item.lastViewedAt
+                          ? new Date(item.lastViewedAt).toLocaleDateString()
+                          : "Never"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(item.token)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-black text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                    >
+                      {copiedToken === item.token ? (
+                        <Check size={13} />
+                      ) : (
+                        <Copy size={13} />
+                      )}
+                      {copiedToken === item.token ? "Copied" : "Copy Link"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(item.token)}
+                      className="p-1.5 rounded-lg text-neutral-500 hover:text-red-600 hover:bg-red-50 border border-neutral-200 transition-colors cursor-pointer"
+                      title="Delete sponsor link"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }
