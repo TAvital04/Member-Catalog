@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RSO USF Member Catalog",
+  title: "RSO USF Catalog",
   description:
     "Browse, filter, and discover RSO USF engineering candidate resumes, technical projects, and career portfolios.",
 };
