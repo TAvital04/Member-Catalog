@@ -71,11 +71,24 @@ function StudentDirectoryContent() {
   const shortlistParam = searchParams.get("shortlist");
   const resumeBookParam = searchParams.get("resumeBook");
   const localParam = searchParams.get("local");
+  const sponsorToken = searchParams.get("sponsor");
 
-  // Recruiter shortlist management (open to all career fair attendees/recruiters)
+  // Recruiter shortlist management (scoped per sponsor link token when provided)
   const isRecruiter = true;
   const hasFilterPermission = true;
-  const shortlist = useRecruiterShortlist("career_fair_recruiter");
+  const shortlist = useRecruiterShortlist(
+    sponsorToken ? `sponsor_${sponsorToken.toLowerCase()}` : "career_fair_recruiter"
+  );
+
+  // Record sponsor link view when accessed via /?sponsor=<token>
+  useEffect(() => {
+    if (!sponsorToken) return;
+    fetch("/api/sponsor-links", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "track", token: sponsorToken }),
+    }).catch(() => {});
+  }, [sponsorToken]);
 
   // Visual layout & view states
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");

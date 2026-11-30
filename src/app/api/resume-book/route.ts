@@ -3,6 +3,7 @@ import { ResumeBookOptions } from "@/types/resumeBook";
 import { compileResumeBookCandidates } from "@/lib/resumeBook";
 import { Student } from "@/data/students";
 import { getEnrichedMemberList } from "@/lib/candidates";
+import { CHAPTER_CONFIG } from "@/config/chapter";
 
 export async function GET(request: Request) {
   try {
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
     const sponsorName = searchParams.get("sponsor") || "Corporate Partner";
 
     const options: ResumeBookOptions = {
-      title: "RSO USF Candidate Resume Book",
+      title: CHAPTER_CONFIG.resumeBookTitle,
       sponsorName,
       selectedMajor: major,
       selectedGradYear: gradYear,
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
       meta: {
         total: compiled.length,
         sponsor: sponsorName,
-        chapter: "RSO USF Student Chapter",
+        chapter: CHAPTER_CONFIG.chapterName,
       },
       candidates: compiled,
     });
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
       meta: {
         total: compiled.length,
         sponsor: options.sponsorName || "Corporate Partner",
-        title: options.title || "RSO USF Candidate Resume Book",
+        title: options.title || CHAPTER_CONFIG.resumeBookTitle,
       },
       candidates: compiled,
     });
