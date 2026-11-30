@@ -29,10 +29,15 @@ The **Member Catalog** bridges this gap by:
 - **Faceted Filter Sidebar (`FilterSidebar` & `ActiveFiltersBar`)**:
   - **Degree & Major**: Multi-select filtering across engineering and computing majors.
   - **Technical Skills (`AND` / `OR` Logic)**: Multi-select skill filtering with an `AND` (match all) vs. `OR` (match any) toggle and alias/fuzzy skill matching.
-  - **Graduation Date, Events & Projects**: Filter by graduation term/cohort, chapter workshops attended, and RSO engineering projects.
+  - **Graduation Date**: Filter candidates by graduation term/cohort (e.g., `May 2026`, `Dec 2026`).
   - **Local / Co-Op Quick Filter (`?local=true`)**: One-click toggle to isolate candidates seeking local part-time co-ops.
-- **Multi-Criteria Sorting (`ASC` / `DESC`)**: Sort by Activity (Most Active Ever / Last 2 Weeks), Timeline (Recently Updated / Created), or Academics (GPA / Graduation Date).
+- **Multi-Criteria Sorting (`ASC` / `DESC`)**: Sort by Timeline (Recently Updated / Added) or Academics (GPA / Graduation Date).
 - **Direct Resume PDF Cards**: Clicking any candidate card opens their Resume PDF directly in a new tab.
+
+### 3. Offline Phone Paper-Resume Scanner (`/scan`, `src/lib/scanStorage.ts`, `src/lib/scanExport.ts`)
+- **Zero-Account, Offline Booth Capture**: Visiting recruiters open `/scan` on their phone (no login required), snap photos of paper resumes via the native camera (`capture="environment"`), and store them locally in browser `IndexedDB`.
+- **Offline Parsing & Online AI Clean-Up**: Runs `parseResumeText` locally in the browser on pasted OCR/Live Text, or calls `/api/parse-resume` for AI-assisted extraction when back on Wi-Fi, plus inline recruiter booth notes.
+- **End-of-Fair Batch Export**: Exports the scanned stack directly to **CSV**, **ATS JSON**, or an **Images ZIP** bundle.
 
 ### 3. Paste Job Description Matcher (`src/lib/jobMatcher.ts`)
 - **Zero-Integration Role Matching**: Recruiters paste a job description into the **Match Job Description** panel on `/` without needing ATS API keys or IT approval.
@@ -71,6 +76,7 @@ Member-Catalog/
 │   │   │   ├── resumes/         # Direct PDF upload & inline serving (/api/resumes/[id])
 │   │   │   └── sponsor-links/   # Officer-gated sponsor link & analytics API
 │   │   ├── join/                # Resume upload, parsing, hosting & publish page
+│   │   ├── scan/                # Offline phone paper-resume scanner (IndexedDB -> CSV/ZIP)
 │   │   ├── sponsors/            # Passcode-gated sponsor share links & analytics dashboard
 │   │   ├── u/[slug]/            # Shareable public member vanity portfolio
 │   │   ├── globals.css          # Design tokens

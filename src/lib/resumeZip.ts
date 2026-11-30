@@ -34,7 +34,7 @@ interface ZipEntry {
   offset: number;
 }
 
-function buildZipBlob(files: Array<{ name: string; data: Uint8Array }>): Blob {
+export function buildZipBlob(files: Array<{ name: string; data: Uint8Array }>): Blob {
   const encoder = new TextEncoder();
   const entries: ZipEntry[] = [];
   const parts: Uint8Array[] = [];

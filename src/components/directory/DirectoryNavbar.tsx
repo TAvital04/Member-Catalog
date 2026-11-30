@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { FileSpreadsheet, Sun, Moon, UserPlus, Share2 } from "lucide-react";
+import { Camera, FileSpreadsheet, Sun, Moon, UserPlus, Share2 } from "lucide-react";
 import { CHAPTER_CONFIG } from "@/config/chapter";
 
 export interface DirectoryNavbarProps {
@@ -36,6 +36,15 @@ export default function DirectoryNavbar({
 
         {/* Career Fair Action Controls */}
         <div className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/scan"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-neutral-700 border border-neutral-300 hover:border-black hover:text-black transition-colors"
+            title="Offline phone camera scanner for paper resumes"
+          >
+            <Camera size={13} className="text-neutral-500" />
+            <span className="hidden sm:inline">Paper Scanner</span>
+          </Link>
+
           <Link
             href="/join"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-neutral-700 border border-neutral-300 hover:border-black hover:text-black transition-colors"

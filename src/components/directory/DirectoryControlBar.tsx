@@ -18,28 +18,14 @@ interface DirectoryControlBarProps {
 }
 
 interface PrimarySortConfig {
-  id: "activity" | "activity-recent" | "updated" | "created" | "gpa" | "gradDate";
+  id: "updated" | "created" | "gpa" | "gradDate";
   reverseId: DirectorySortOption;
   label: string;
   hint: string;
-  group: "Activity" | "Timeline" | "Academics";
+  group: "Timeline" | "Academics";
 }
 
 const PRIMARY_SORT_OPTIONS: PrimarySortConfig[] = [
-  {
-    id: "activity",
-    reverseId: "activity-asc",
-    label: "Most Active Ever",
-    hint: "Highest all-time engagement",
-    group: "Activity",
-  },
-  {
-    id: "activity-recent",
-    reverseId: "activity-recent-asc",
-    label: "Most Active in the Last 2 Weeks",
-    hint: "Highest recent engagement",
-    group: "Activity",
-  },
   {
     id: "updated",
     reverseId: "updated-asc",
@@ -50,8 +36,8 @@ const PRIMARY_SORT_OPTIONS: PrimarySortConfig[] = [
   {
     id: "created",
     reverseId: "created-asc",
-    label: "Recently Created",
-    hint: "Newly registered candidate profiles",
+    label: "Recently Added",
+    hint: "Newly uploaded candidate resumes",
     group: "Timeline",
   },
   {
@@ -140,9 +126,6 @@ export default function DirectoryControlBar({
     }
   };
 
-  const activityOptions = PRIMARY_SORT_OPTIONS.filter(
-    (opt) => opt.group === "Activity"
-  );
   const timelineOptions = PRIMARY_SORT_OPTIONS.filter(
     (opt) => opt.group === "Timeline"
   );
@@ -249,51 +232,7 @@ export default function DirectoryControlBar({
               aria-labelledby="directory-sort-button"
               className="absolute right-0 top-full mt-2 w-72 bg-white border border-slate-200/90 rounded-2xl shadow-xl p-1.5 z-50 max-h-96 overflow-y-auto animate-scale-in"
             >
-              {/* Group 1: Activity */}
-              <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider select-none">
-                Activity
-              </div>
-              <div className="space-y-0.5">
-                {activityOptions.map((opt) => {
-                  const isSelected = opt.id === sortBy || opt.reverseId === sortBy;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onClick={() => {
-                        setSortBy(opt.id);
-                        setIsSortOpen(false);
-                      }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                        isSelected
-                          ? "bg-slate-100 text-slate-900 font-semibold"
-                          : "text-slate-700 hover:bg-slate-50 font-medium"
-                      }`}
-                    >
-                      <div className="flex flex-col pr-2">
-                        <span className="leading-tight">{opt.label}</span>
-                        {opt.hint && (
-                          <span className="text-[10px] text-slate-400 font-normal mt-0.5">
-                            {opt.hint}
-                          </span>
-                        )}
-                      </div>
-                      {isSelected && (
-                        <Check
-                          size={14}
-                          className="text-slate-800 shrink-0 stroke-[2.5]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="my-1.5 border-t border-slate-100" />
-
-              {/* Group 2: Timeline */}
+              {/* Group 1: Timeline */}
               <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider select-none">
                 Timeline
               </div>

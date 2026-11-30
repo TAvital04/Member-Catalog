@@ -77,9 +77,7 @@ export default function FilterSidebar({
   const activeFiltersCount =
     selectedMajors.length +
     selectedSkills.length +
-    selectedGradDates.length +
-    selectedEvents.length +
-    selectedProjects.length;
+    selectedGradDates.length;
 
   const handleMajorToggle = (major: string) => {
     if (selectedMajors.includes(major)) {
@@ -205,38 +203,6 @@ export default function FilterSidebar({
               onGradToggle={handleGradToggle}
             />
           </FilterDropdown>
-
-          <FilterDropdown
-            title={`Events ${selectedEvents.length > 0 ? `(${selectedEvents.length})` : ""}`}
-            isOpen={activeDropdown === "event"}
-            onToggle={() => setActiveDropdown(activeDropdown === "event" ? null : "event")}
-            isActive={selectedEvents.length > 0}
-            layout="top"
-            widthClass="w-[calc(100vw-2.5rem)] max-w-[280px] md:w-64"
-          >
-            <EventsFilter
-              availableEvents={availableEvents}
-              selectedEvents={selectedEvents}
-              onEventToggle={handleEventToggle}
-              layout="top"
-            />
-          </FilterDropdown>
-
-          <FilterDropdown
-            title={`Projects ${selectedProjects.length > 0 ? `(${selectedProjects.length})` : ""}`}
-            isOpen={activeDropdown === "project"}
-            onToggle={() => setActiveDropdown(activeDropdown === "project" ? null : "project")}
-            isActive={selectedProjects.length > 0}
-            layout="top"
-            widthClass="w-[calc(100vw-2.5rem)] max-w-[280px] md:w-64"
-          >
-            <ProjectsFilter
-              availableProjects={availableProjects}
-              selectedProjects={selectedProjects}
-              onProjectToggle={handleProjectToggle}
-              layout="top"
-            />
-          </FilterDropdown>
         </div>
 
         <button
@@ -316,7 +282,7 @@ export default function FilterSidebar({
                 </FilterDropdown>
               </div>
 
-              <div className="border-b border-slate-100 pb-4">
+              <div>
                 <FilterDropdown
                   title="Graduation Date"
                   isOpen={true}
@@ -328,40 +294,6 @@ export default function FilterSidebar({
                     availableGradDates={availableGradDates}
                     selectedGradDates={selectedGradDates}
                     onGradToggle={handleGradToggle}
-                  />
-                </FilterDropdown>
-              </div>
-
-              <div className="border-b border-slate-100 pb-4">
-                <FilterDropdown
-                  title="Events Attended"
-                  isOpen={true}
-                  onToggle={() => { }}
-                  isActive={selectedEvents.length > 0}
-                  layout="side"
-                >
-                  <EventsFilter
-                    availableEvents={availableEvents}
-                    selectedEvents={selectedEvents}
-                    onEventToggle={handleEventToggle}
-                    layout="side"
-                  />
-                </FilterDropdown>
-              </div>
-
-              <div>
-                <FilterDropdown
-                  title="Projects Participated In"
-                  isOpen={true}
-                  onToggle={() => { }}
-                  isActive={selectedProjects.length > 0}
-                  layout="side"
-                >
-                  <ProjectsFilter
-                    availableProjects={availableProjects}
-                    selectedProjects={selectedProjects}
-                    onProjectToggle={handleProjectToggle}
-                    layout="side"
                   />
                 </FilterDropdown>
               </div>
